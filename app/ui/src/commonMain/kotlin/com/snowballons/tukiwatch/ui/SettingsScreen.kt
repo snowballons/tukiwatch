@@ -91,7 +91,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 14.dp)
-            .padding(top = 16.dp, bottom = 28.dp),
+            .padding(top = 10.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         Header()

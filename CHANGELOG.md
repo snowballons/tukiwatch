@@ -62,6 +62,12 @@ FastAPI backend; their paths are historical.
 
 ### Fixed
 
+- Persistent black gap under the status bar on every screen. The window still
+  fitted system windows (no `enableEdgeToEdge()`), while `Scaffold` also padded
+  for the status-bar inset — a double top inset that looked like spare space
+  above "Good Morning". The activity now opts into edge-to-edge, drops the
+  painted `statusBarColor`/`navigationBarColor`, and consumes the scaffold
+  insets so nested screens cannot re-apply them.
 - Live-edge recovery replayed the cached tokenized URL instead of re-extracting:
   `resolveAndPlay` now takes `forceRefresh` and the recovery path sets it, so an
   expired URL is not served from the 45-minute cache.

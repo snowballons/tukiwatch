@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -75,7 +76,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -244,6 +244,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         // Parse any intent that cold-started the app via share / deep link
@@ -261,19 +262,18 @@ class MainActivity : ComponentActivity() {
             var showSplash by rememberSaveable { mutableStateOf(true) }
             val systemBarsDark = palette.dark
 
-            // Keep phone status bar and navigation bar in sync with app theme.
-            // The splash is palette-painted too, so both follow the palette.
+            // Edge-to-edge: bars are transparent; only icon appearance tracks the
+            // palette. Painting statusBarColor/navigationBarColor here used to
+            // fight enableEdgeToEdge() and, on API < 35, stacked with Scaffold's
+            // status-bar inset into a visible gap above every screen.
             val view = LocalView.current
             if (!view.isInEditMode) {
                 SideEffect {
                     val window = (view.context as? Activity)?.window ?: return@SideEffect
-                    window.statusBarColor = palette.background.toArgb()
-                    window.navigationBarColor = palette.surface.toArgb()
-                    // The app is edge-to-edge (transparent status/nav bars, content
-                    // draws behind them), so it must also be allowed to draw under
-                    // the display cutout. DEFAULT would force the system to reserve
-                    // the cutout strip at the window level and clip content out of
-                    // it — a hard constraint that consumeWindowInsets cannot undo.
+                    // Content draws behind transparent status/nav bars, so it must
+                    // also be allowed under the display cutout. DEFAULT reserves
+                    // the cutout strip at the window level and clips content out
+                    // of it — a hard constraint consumeWindowInsets cannot undo.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                         window.attributes = window.attributes.apply {
                             layoutInDisplayCutoutMode =
@@ -533,7 +533,11 @@ fun AppContent(
                 // adding the scaffold padding here would double the safe area.
                 .then(
                     if (activeOverlay == OverlayScreen.PLAYER) Modifier
-                    else Modifier.padding(innerPadding)
+                    else Modifier
+                        .padding(innerPadding)
+                        // Mark the scaffold insets as consumed so nested screens
+                        // cannot re-apply the same status-bar inset on top.
+                        .consumeWindowInsets(innerPadding)
                 )
         ) {
             when (activeOverlay) {
