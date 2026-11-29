@@ -60,20 +60,8 @@ FastAPI backend; their paths are historical.
     - `OnboardingScreen`: first-run walkthrough with DataStore completion persistence.
     - `StreamCard`: responsive card with status pills, platform badges, and metadata.
 
-### Added
-
-- Home listing layouts — Cards, Grid (2-column), and Compact (96×54 row thumbs).
-  Toggle from the Home header icon or Settings → Home; preference is persisted
-  in DataStore like My List sort.
-
 ### Fixed
 
-- Persistent black gap under the status bar on every screen. The window still
-  fitted system windows (no `enableEdgeToEdge()`), while `Scaffold` also padded
-  for the status-bar inset — a double top inset that looked like spare space
-  above "Good Morning". The activity now opts into edge-to-edge, drops the
-  painted `statusBarColor`/`navigationBarColor`, and consumes the scaffold
-  insets so nested screens cannot re-apply them.
 - Live-edge recovery replayed the cached tokenized URL instead of re-extracting:
   `resolveAndPlay` now takes `forceRefresh` and the recovery path sets it, so an
   expired URL is not served from the 45-minute cache.
@@ -142,6 +130,28 @@ FastAPI backend; their paths are historical.
 - The KMP build now ships as `com.tukiwatch.app` (versionCode 13, v1.1.5) so it
   upgrades the Expo app in place. Release builds must be signed with the old
   keystore; debug installs require uninstalling the Expo app first.
+
+
+## [1.2.2] - 2026-11-29
+
+### Added
+
+- **In-app mini player.** Leaving the player no longer stops playback: with
+  Settings → Playback → In-app mini player on, Back collapses the stream into a
+  160×90 card instead of closing it, and the card keeps decoding while you move
+  between Home, My List, Add and Settings. The chrome minimize button collapses
+  too; only the card's X stops playback. System picture-in-picture is unchanged
+  and still arms only while the full player is on screen.
+- Home listing layouts — Cards, Grid (2-column), and Compact (96×54 row thumbs).
+  Toggle from the Home header icon or Settings → Home; the preference persists
+  in DataStore like My List sort.
+- `SECURITY.md` — supported versions, private reporting channel, in-scope
+  surfaces, and what to expect after a report.
+- `obtainium.json` and a one-tap Obtainium badge, so the app can be installed
+  and updated straight from GitHub releases.
+
+### Changed
+
 - **Release notes are the changelog section, not a link to it.** The
   `Android Release APK` workflow normalises the `version` input (a leading `v`
   is stripped), so `v1.2.0` no longer yields the tag `vv1.2.0` or an empty
@@ -150,10 +160,25 @@ FastAPI backend; their paths are historical.
   The arbitrary 120-line truncation of the notes was removed.
 - Root documentation points at `SECURITY.md` for vulnerability reports.
 
-### Added
+### Fixed
 
-- `SECURITY.md` — supported versions, private reporting channel, in-scope
-  surfaces, and what to expect after a report.
+- Persistent black gap under the status bar on every screen. The window still
+  fitted system windows (no `enableEdgeToEdge()`), while `Scaffold` also padded
+  for the status-bar inset — a double top inset that looked like spare space
+  above "Good Morning". The activity now opts into edge-to-edge, drops the
+  painted `statusBarColor`/`navigationBarColor`, and consumes the scaffold
+  insets so nested screens cannot re-apply them.
+- The collapsed player's stream title rendered black. The player is not inside a
+  `Surface`, so `LocalContentColor` fell back to black on the app background;
+  the header title and the fullscreen info sheet now use `onSurface`
+  explicitly.
+- The mini player's close button was unreliable. A 26 dp visual box left a ~24 dp
+  touch target, so near-misses expanded the player instead of stopping it; the X
+  now carries an invisible 48 dp hit area centred on the icon and stays above
+  the expand layer.
+- The collapsed player reserved a full-width strip above the tab bar for its
+  card, which painted a blank band and clipped the content above it. The card is
+  a true overlay now: content flows behind it and only its own slot is covered.
 
 ### Removed
 
@@ -401,7 +426,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/snowballons/tukiwatch/compare/v1.2.0...v1.2.2
 [1.2.0]: https://github.com/snowballons/tukiwatch/compare/v1.1.8...v1.2.0
 [1.1.8]: https://github.com/snowballons/tukiwatch/compare/v1.1.4...v1.1.8
 [1.1.4]: https://github.com/snowballons/tukiwatch/compare/v1.1.3...v1.1.4

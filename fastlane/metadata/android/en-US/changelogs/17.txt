@@ -1,0 +1,5 @@
+- In-app mini player: leaving the player keeps the stream running in a floating card, and only its X stops playback
+- Home layouts: switch between Cards, Grid and Compact from the Home header or Settings -> Home
+- Fixed the black gap under the status bar on every screen
+- Fixed the unreadable stream title and the mini player's hard-to-hit close button
+- The mini player no longer leaves a blank strip above the bottom bar
