@@ -549,15 +549,13 @@ fun AppContent(
             },
             bottomBar = {
                 if (activeOverlay == null) {
-                    Column {
-                        // Reserve the strip the floating mini card covers so no
-                        // list row ends up hidden behind it.
-                        if (miniPlayer) Spacer(Modifier.height(98.dp))
-                        FloatingBottomBar(
-                            selected = activeTab,
-                            onSelect = { activeTab = it },
-                        )
-                    }
+                    // No reserved strip above the bar: the mini card is a true
+                    // overlay that covers only its own 160x90 slot, so screen
+                    // content keeps flowing behind it.
+                    FloatingBottomBar(
+                        selected = activeTab,
+                        onSelect = { activeTab = it },
+                    )
                 }
             }
         ) { innerPadding ->
