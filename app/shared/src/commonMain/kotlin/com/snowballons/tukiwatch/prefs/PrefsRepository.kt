@@ -21,6 +21,11 @@ data class Prefs(
     val backgroundPlayback: Boolean = false,
     /** Enter picture-in-picture automatically when leaving the player. */
     val autoPip: Boolean = true,
+    /**
+     * Collapse the player into an in-app mini bar on Back instead of stopping
+     * playback. System PiP is unchanged and still used when leaving the app.
+     */
+    val inAppMiniPlayer: Boolean = true,
     /** "auto" | "source" | "1080" | "720" | "480" — the rendition picked first. */
     val preferredQuality: String = QUALITY_AUTO,
     /** Hold the display awake while a stream is playing. */
@@ -92,6 +97,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             onboardingCompleted = entries[ONBOARDING_COMPLETED] ?: false,
             backgroundPlayback = entries[BACKGROUND_PLAYBACK] ?: false,
             autoPip = entries[AUTO_PIP] ?: true,
+            inAppMiniPlayer = entries[IN_APP_MINI_PLAYER] ?: true,
             preferredQuality = entries[PREFERRED_QUALITY]
                 ?.takeIf { it in Prefs.QUALITY_OPTIONS } ?: Prefs.QUALITY_AUTO,
             keepScreenAwake = entries[KEEP_SCREEN_AWAKE] ?: true,
@@ -127,6 +133,9 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[BACKGROUND_PLAYBACK] = enabled }
 
     suspend fun setAutoPip(enabled: Boolean) = store.edit { it[AUTO_PIP] = enabled }
+
+    suspend fun setInAppMiniPlayer(enabled: Boolean) =
+        store.edit { it[IN_APP_MINI_PLAYER] = enabled }
 
     suspend fun setPreferredQuality(quality: String) = store.edit {
         it[PREFERRED_QUALITY] = if (quality in Prefs.QUALITY_OPTIONS) quality else Prefs.QUALITY_AUTO
@@ -185,6 +194,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val BACKGROUND_PLAYBACK = booleanPreferencesKey("background_playback")
         val AUTO_PIP = booleanPreferencesKey("auto_pip")
+        val IN_APP_MINI_PLAYER = booleanPreferencesKey("in_app_mini_player")
         val PREFERRED_QUALITY = stringPreferencesKey("preferred_quality")
         val KEEP_SCREEN_AWAKE = booleanPreferencesKey("keep_screen_awake")
         val AUTO_CHECK_FAVORITES = booleanPreferencesKey("auto_check_favorites")

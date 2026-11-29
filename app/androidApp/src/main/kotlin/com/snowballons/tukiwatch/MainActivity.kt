@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -429,6 +430,9 @@ fun AppContent(
 
     var activeTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var activeOverlay by rememberSaveable { mutableStateOf<OverlayScreen?>(null) }
+    // "Collapsed" is a separate state from "closed": the player keeps running
+    // as a mini card while the tabs underneath stay usable.
+    var miniPlayer by rememberSaveable { mutableStateOf(false) }
     val homeListState = rememberLazyListState()
     val homeGridState = rememberLazyGridState()
     val libraryListState = rememberLazyListState()
@@ -454,6 +458,7 @@ fun AppContent(
                 placeholderAuthor = null,
                 placeholderPlatform = null,
             )
+            miniPlayer = false
             activeOverlay = OverlayScreen.PLAYER
             // Clear so the same URL is not re-played on recomposition
             activity?.consumePendingUrl()
@@ -488,6 +493,7 @@ fun AppContent(
             placeholderAuthor = author,
             placeholderPlatform = platform,
         )
+        miniPlayer = false
         activeOverlay = OverlayScreen.PLAYER
     }
 
@@ -498,216 +504,258 @@ fun AppContent(
             placeholderAuthor = stream.streamerName.takeIf { it.isNotBlank() } ?: stream.author,
             placeholderPlatform = stream.platform,
         )
+        miniPlayer = false
         activeOverlay = OverlayScreen.PLAYER
     }
 
-    // Back handling: returns from overlay -> returns to HOME tab -> exits app
-    BackHandler(enabled = activeOverlay != null || activeTab != MainTab.HOME) {
-        if (activeOverlay != null) {
-            if (activeOverlay == OverlayScreen.PLAYER) {
-                streamVm.controller.stop()
-            }
+    // Leaving the player collapses it to the mini card so playback survives tab
+    // switches. Only the explicit stop action kills the stream (or the setting
+    // turning the mini player off).
+    val minimizePlayer: () -> Unit = {
+        if (prefs.inAppMiniPlayer) {
+            miniPlayer = true
             activeOverlay = null
-        } else if (activeTab != MainTab.HOME) {
-            activeTab = MainTab.HOME
+        } else {
+            streamVm.controller.stop()
+            miniPlayer = false
+            activeOverlay = null
         }
     }
 
-    Scaffold(
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState) { data ->
-                Snackbar(snackbarData = data)
+    val closePlayer: () -> Unit = {
+        streamVm.controller.stop()
+        miniPlayer = false
+        activeOverlay = null
+    }
+
+    // Back handling: player -> overlay -> HOME tab -> mini card -> exit app
+    BackHandler(
+        enabled = activeOverlay != null || activeTab != MainTab.HOME || miniPlayer
+    ) {
+        when {
+            activeOverlay == OverlayScreen.PLAYER -> minimizePlayer()
+            activeOverlay != null -> activeOverlay = null
+            activeTab != MainTab.HOME -> activeTab = MainTab.HOME
+            else -> closePlayer()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState) { data ->
+                    Snackbar(snackbarData = data)
+                }
+            },
+            bottomBar = {
+                if (activeOverlay == null) {
+                    Column {
+                        // Reserve the strip the floating mini card covers so no
+                        // list row ends up hidden behind it.
+                        if (miniPlayer) Spacer(Modifier.height(98.dp))
+                        FloatingBottomBar(
+                            selected = activeTab,
+                            onSelect = { activeTab = it },
+                        )
+                    }
+                }
             }
-        },
-        bottomBar = {
-            if (activeOverlay == null) {
-                FloatingBottomBar(
-                    selected = activeTab,
-                    onSelect = { activeTab = it },
-                )
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // The player manages its own insets (it goes full-bleed), so
+                    // adding the scaffold padding here would double the safe area.
+                    .then(
+                        if (activeOverlay == OverlayScreen.PLAYER) Modifier
+                        else Modifier
+                            .padding(innerPadding)
+                            // Mark the scaffold insets as consumed so nested screens
+                            // cannot re-apply the same status-bar inset on top.
+                            .consumeWindowInsets(innerPadding)
+                    )
+            ) {
+                when (activeOverlay) {
+                    // Composed above this scaffold instead; see the note below.
+                    OverlayScreen.PLAYER -> Unit
+                    OverlayScreen.PRIVACY -> {
+                        PrivacyPolicyScreen(
+                            onBack = { activeOverlay = null }
+                        )
+                    }
+                    OverlayScreen.TERMS -> {
+                        TermsOfServiceScreen(
+                            onBack = { activeOverlay = null }
+                        )
+                    }
+                    null -> {
+                        when (activeTab) {
+                            MainTab.HOME -> {
+                                HomeScreen(
+                                    streams = streams,
+                                    loading = loading,
+                                    degraded = degraded,
+                                    greeting = getTimeGreeting(),
+                                    layout = prefs.homeLayout,
+                                    onLayoutChange = { layout ->
+                                        scope.launch { app.prefs.setHomeLayout(layout) }
+                                    },
+                                    onRefresh = { libraryVm.refresh() },
+                                    onStreamClick = { stream -> onPlayLiveStream(stream) },
+                                    listState = homeListState,
+                                    gridState = homeGridState,
+                                )
+                            }
+                            MainTab.MY_LIST -> {
+                                LibraryScreen(
+                                    streams = streams,
+                                    loading = loading,
+                                    degraded = degraded,
+                                    busy = libraryVm.controller.busy,
+                                    showOffline = prefs.showOfflineChannels,
+                                    sort = prefs.myListSort,
+                                    onRefresh = { libraryVm.refresh() },
+                                    onDeleteFavorite = { id -> libraryVm.removeFavorite(id) },
+                                    onStreamClick = { stream -> onPlayLiveStream(stream) },
+                                    listState = libraryListState,
+                                )
+                            }
+                            MainTab.ADD -> {
+                                AddScreen(
+                                    onPreview = { targetUrl ->
+                                        scope.launch {
+                                            resolvingPreview = true
+                                            previewResult = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    app.engine.resolveDetails(targetUrl, "{}", "all")
+                                                }.getOrNull()
+                                            }
+                                            resolvingPreview = false
+                                        }
+                                    },
+                                    onSaveFavorite = { name, url ->
+                                        libraryVm.addFavorite(name, url)
+                                    },
+                                    onPlayUrl = { targetUrl ->
+                                        onPlayStream(targetUrl)
+                                    },
+                                    resolving = resolvingPreview,
+                                    previewResult = previewResult,
+                                    statusMessage = libraryVm.controller.message,
+                                    isFavorite = { url ->
+                                        streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
+                                    },
+                                )
+                            }
+                            MainTab.SETTINGS -> {
+                                SettingsScreen(
+                                    streams = streams,
+                                    prefs = prefs,
+                                    onThemeChange = { id -> scope.launch { app.prefs.setThemeId(id) } },
+                                    onBackgroundPlaybackChange = { on ->
+                                        scope.launch { app.prefs.setBackgroundPlayback(on) }
+                                    },
+                                    onAutoPipChange = { on ->
+                                        scope.launch { app.prefs.setAutoPip(on) }
+                                    },
+                                    onInAppMiniPlayerChange = { on ->
+                                        scope.launch { app.prefs.setInAppMiniPlayer(on) }
+                                    },
+                                    onPreferredQualityChange = { quality ->
+                                        scope.launch { app.prefs.setPreferredQuality(quality) }
+                                    },
+                                    onKeepScreenAwakeChange = { on ->
+                                        scope.launch { app.prefs.setKeepScreenAwake(on) }
+                                    },
+                                    onAutoCheckChange = { on ->
+                                        scope.launch { app.prefs.setAutoCheckFavorites(on) }
+                                    },
+                                    onCheckIntervalChange = { minutes ->
+                                        scope.launch { app.prefs.setCheckIntervalMinutes(minutes) }
+                                    },
+                                    onUpdateRemindersChange = { on ->
+                                        scope.launch { app.prefs.setUpdateReminders(on) }
+                                    },
+                                    onShowOfflineChange = { on ->
+                                        scope.launch { app.prefs.setShowOfflineChannels(on) }
+                                    },
+                                    onMyListSortChange = { sort ->
+                                        scope.launch { app.prefs.setMyListSort(sort) }
+                                    },
+                                    onHomeLayoutChange = { layout ->
+                                        scope.launch { app.prefs.setHomeLayout(layout) }
+                                    },
+                                    onHapticsChange = { on ->
+                                        scope.launch { app.prefs.setHapticsEnabled(on) }
+                                    },
+                                    onReduceMotionChange = { on ->
+                                        scope.launch { app.prefs.setReduceMotion(on) }
+                                    },
+                                    onExportBackup = {
+                                        exportLauncher.launch(
+                                            "tukiwatch-favorites-${System.currentTimeMillis()}.json"
+                                        )
+                                    },
+                                    onImportBackup = {
+                                        importLauncher.launch(arrayOf("application/json", "text/plain"))
+                                    },
+                                    onClearCache = { streamVm.controller.clearCache() },
+                                    onReplayIntro = {
+                                        scope.launch { app.prefs.setOnboardingCompleted(false) }
+                                    },
+                                    onSaveTwitchCredentials = { id, token ->
+                                        scope.launch { app.prefs.setHelixCredentials(id, token) }
+                                    },
+                                    onOpenPrivacyPolicy = { activeOverlay = OverlayScreen.PRIVACY },
+                                    onOpenTermsOfService = { activeOverlay = OverlayScreen.TERMS },
+                                    onOpenGitHub = { openUrl("https://github.com/snowballons/tukiwatch") },
+                                    onReportProblem = {
+                                        // Land on the bug report template rather than a
+                                        // blank form — it has the fields the maintainer
+                                        // needs (version, Android, stream details).
+                                        openUrl(
+                                            "https://github.com/snowballons/tukiwatch/issues/new?template=bug-report.md"
+                                        )
+                                    },
+                                    onSupport = { openUrl("https://buymeacoffee.com/snowballons") },
+                                    appVersionName = BuildConfig.VERSION_NAME,
+                                    appVersionCode = BuildConfig.VERSION_CODE,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                // The player manages its own insets (it goes full-bleed), so
-                // adding the scaffold padding here would double the safe area.
-                .then(
-                    if (activeOverlay == OverlayScreen.PLAYER) Modifier
-                    else Modifier
-                        .padding(innerPadding)
-                        // Mark the scaffold insets as consumed so nested screens
-                        // cannot re-apply the same status-bar inset on top.
-                        .consumeWindowInsets(innerPadding)
-                )
-        ) {
-            when (activeOverlay) {
-                OverlayScreen.PLAYER -> {
-                    val currentPlayingUrl = streamVm.controller.url
-                    val isFav = streams.any {
-                        it.url.trimEnd('/') == currentPlayingUrl.trimEnd('/')
-                    }
-                    FullPlayerScreen(
-                        onClose = {
-                            streamVm.controller.stop()
-                            activeOverlay = null
-                        },
-                        isFavorite = isFav,
-                        onToggleFavorite = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val author = streamVm.controller.metadata?.author
-                            libraryVm.controller.toggleFavorite(author)
-                        },
-                        vm = streamVm,
-                        backgroundPlayback = prefs.backgroundPlayback,
-                        keepScreenAwake = prefs.keepScreenAwake,
-                    )
-                }
-                OverlayScreen.PRIVACY -> {
-                    PrivacyPolicyScreen(
-                        onBack = { activeOverlay = null }
-                    )
-                }
-                OverlayScreen.TERMS -> {
-                    TermsOfServiceScreen(
-                        onBack = { activeOverlay = null }
-                    )
-                }
-                null -> {
-                    when (activeTab) {
-                        MainTab.HOME -> {
-                            HomeScreen(
-                                streams = streams,
-                                loading = loading,
-                                degraded = degraded,
-                                greeting = getTimeGreeting(),
-                                layout = prefs.homeLayout,
-                                onLayoutChange = { layout ->
-                                    scope.launch { app.prefs.setHomeLayout(layout) }
-                                },
-                                onRefresh = { libraryVm.refresh() },
-                                onStreamClick = { stream -> onPlayLiveStream(stream) },
-                                listState = homeListState,
-                                gridState = homeGridState,
-                            )
-                        }
-                        MainTab.MY_LIST -> {
-                            LibraryScreen(
-                                streams = streams,
-                                loading = loading,
-                                degraded = degraded,
-                                busy = libraryVm.controller.busy,
-                                showOffline = prefs.showOfflineChannels,
-                                sort = prefs.myListSort,
-                                onRefresh = { libraryVm.refresh() },
-                                onDeleteFavorite = { id -> libraryVm.removeFavorite(id) },
-                                onStreamClick = { stream -> onPlayLiveStream(stream) },
-                                listState = libraryListState,
-                            )
-                        }
-                        MainTab.ADD -> {
-                            AddScreen(
-                                onPreview = { targetUrl ->
-                                    scope.launch {
-                                        resolvingPreview = true
-                                        previewResult = withContext(Dispatchers.IO) {
-                                            runCatching {
-                                                app.engine.resolveDetails(targetUrl, "{}", "all")
-                                            }.getOrNull()
-                                        }
-                                        resolvingPreview = false
-                                    }
-                                },
-                                onSaveFavorite = { name, url ->
-                                    libraryVm.addFavorite(name, url)
-                                },
-                                onPlayUrl = { targetUrl ->
-                                    onPlayStream(targetUrl)
-                                },
-                                resolving = resolvingPreview,
-                                previewResult = previewResult,
-                                statusMessage = libraryVm.controller.message,
-                                isFavorite = { url ->
-                                    streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
-                                },
-                            )
-                        }
-                        MainTab.SETTINGS -> {
-                            SettingsScreen(
-                                streams = streams,
-                                prefs = prefs,
-                                onThemeChange = { id -> scope.launch { app.prefs.setThemeId(id) } },
-                                onBackgroundPlaybackChange = { on ->
-                                    scope.launch { app.prefs.setBackgroundPlayback(on) }
-                                },
-                                onAutoPipChange = { on ->
-                                    scope.launch { app.prefs.setAutoPip(on) }
-                                },
-                                onPreferredQualityChange = { quality ->
-                                    scope.launch { app.prefs.setPreferredQuality(quality) }
-                                },
-                                onKeepScreenAwakeChange = { on ->
-                                    scope.launch { app.prefs.setKeepScreenAwake(on) }
-                                },
-                                onAutoCheckChange = { on ->
-                                    scope.launch { app.prefs.setAutoCheckFavorites(on) }
-                                },
-                                onCheckIntervalChange = { minutes ->
-                                    scope.launch { app.prefs.setCheckIntervalMinutes(minutes) }
-                                },
-                                onUpdateRemindersChange = { on ->
-                                    scope.launch { app.prefs.setUpdateReminders(on) }
-                                },
-                                onShowOfflineChange = { on ->
-                                    scope.launch { app.prefs.setShowOfflineChannels(on) }
-                                },
-                                onMyListSortChange = { sort ->
-                                    scope.launch { app.prefs.setMyListSort(sort) }
-                                },
-                                onHomeLayoutChange = { layout ->
-                                    scope.launch { app.prefs.setHomeLayout(layout) }
-                                },
-                                onHapticsChange = { on ->
-                                    scope.launch { app.prefs.setHapticsEnabled(on) }
-                                },
-                                onReduceMotionChange = { on ->
-                                    scope.launch { app.prefs.setReduceMotion(on) }
-                                },
-                                onExportBackup = {
-                                    exportLauncher.launch(
-                                        "tukiwatch-favorites-${System.currentTimeMillis()}.json"
-                                    )
-                                },
-                                onImportBackup = {
-                                    importLauncher.launch(arrayOf("application/json", "text/plain"))
-                                },
-                                onClearCache = { streamVm.controller.clearCache() },
-                                onReplayIntro = {
-                                    scope.launch { app.prefs.setOnboardingCompleted(false) }
-                                },
-                                onSaveTwitchCredentials = { id, token ->
-                                    scope.launch { app.prefs.setHelixCredentials(id, token) }
-                                },
-                                onOpenPrivacyPolicy = { activeOverlay = OverlayScreen.PRIVACY },
-                                onOpenTermsOfService = { activeOverlay = OverlayScreen.TERMS },
-                                onOpenGitHub = { openUrl("https://github.com/snowballons/tukiwatch") },
-                                onReportProblem = {
-                                    // Land on the bug report template rather than a
-                                    // blank form — it has the fields the maintainer
-                                    // needs (version, Android, stream details).
-                                    openUrl(
-                                        "https://github.com/snowballons/tukiwatch/issues/new?template=bug-report.md"
-                                    )
-                                },
-                                onSupport = { openUrl("https://buymeacoffee.com/snowballons") },
-                                appVersionName = BuildConfig.VERSION_NAME,
-                                appVersionCode = BuildConfig.VERSION_CODE,
-                            )
-                        }
-                    }
-                }
+
+        // The player sits above the scaffold so its PlayerView — and the
+        // decoded video surface — outlives every tab and overlay switch.
+        // Collapsed, the same instance just renders as the mini card; nothing
+        // is stopped or re-prepared until onClose.
+        if (activeOverlay == OverlayScreen.PLAYER || miniPlayer) {
+            val currentPlayingUrl = streamVm.controller.url
+            val isFav = streams.any {
+                it.url.trimEnd('/') == currentPlayingUrl.trimEnd('/')
             }
+            FullPlayerScreen(
+                onClose = closePlayer,
+                onMinimize = minimizePlayer,
+                onExpand = {
+                    miniPlayer = false
+                    activeOverlay = OverlayScreen.PLAYER
+                },
+                minimized = activeOverlay != OverlayScreen.PLAYER,
+                isFavorite = isFav,
+                onToggleFavorite = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val author = streamVm.controller.metadata?.author
+                    libraryVm.controller.toggleFavorite(author)
+                },
+                vm = streamVm,
+                backgroundPlayback = prefs.backgroundPlayback,
+                keepScreenAwake = prefs.keepScreenAwake,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
 }

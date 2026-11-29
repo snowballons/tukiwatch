@@ -392,6 +392,46 @@ object TukiIcons {
         }
     }.build()
 
+    /**
+     * Picture-in-picture frame — collapse the player into the in-app mini card.
+     * Distinct from [FullscreenExit] so the two controls never read as the same
+     * action in the player header.
+     */
+    val Minimize: ImageVector = ImageVector.Builder(
+        name = "Minimize",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            // Filled inset rectangle: the mini card itself.
+            moveTo(19f, 11f)
+            horizontalLineToRelative(-8f)
+            verticalLineToRelative(6f)
+            horizontalLineToRelative(8f)
+            verticalLineToRelative(-6f)
+            close()
+            // Outer frame; the inset rectangle above reads as the cut-out.
+            moveTo(21f, 3f)
+            horizontalLineTo(3f)
+            curveToRelative(-1.1f, 0f, -2f, 0.9f, -2f, 2f)
+            verticalLineTo(19f)
+            curveToRelative(0f, 1.1f, 0.9f, 2f, 2f, 2f)
+            horizontalLineToRelative(18f)
+            curveToRelative(1.1f, 0f, 2f, -0.9f, 2f, -2f)
+            verticalLineTo(5f)
+            curveToRelative(0f, -1.1f, -0.9f, -2f, -2f, -2f)
+            close()
+            moveTo(21f, 19f)
+            horizontalLineTo(3f)
+            verticalLineTo(5f)
+            horizontalLineToRelative(18f)
+            verticalLineToRelative(14f)
+            close()
+        }
+    }.build()
+
     /** Dense rows — Home layout "compact". */
     val LayoutList: ImageVector = ImageVector.Builder(
         name = "LayoutList",

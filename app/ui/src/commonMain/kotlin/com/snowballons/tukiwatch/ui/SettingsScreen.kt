@@ -62,6 +62,7 @@ fun SettingsScreen(
     onThemeChange: (String) -> Unit,
     onBackgroundPlaybackChange: (Boolean) -> Unit,
     onAutoPipChange: (Boolean) -> Unit,
+    onInAppMiniPlayerChange: (Boolean) -> Unit,
     onPreferredQualityChange: (String) -> Unit,
     onKeepScreenAwakeChange: (Boolean) -> Unit,
     onAutoCheckChange: (Boolean) -> Unit,
@@ -123,6 +124,12 @@ fun SettingsScreen(
                 subtitle = "Float the player when you switch apps",
                 checked = prefs.autoPip,
                 onCheckedChange = onAutoPipChange,
+            )
+            SettingsSwitchRow(
+                title = "In-app mini player",
+                subtitle = "Keep the stream playing in a floating card when you leave the player",
+                checked = prefs.inAppMiniPlayer,
+                onCheckedChange = onInAppMiniPlayerChange,
             )
             SettingsSegmentedRow(
                 title = "Preferred quality",

@@ -6,6 +6,8 @@ import android.graphics.Rect
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,15 +21,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,6 +73,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
@@ -88,15 +95,18 @@ import com.snowballons.tukiwatch.ui.theme.PlatformColors
 import kotlin.math.roundToInt
 
 /**
- * Dedicated player screen for Phase 3.
+ * Dedicated player screen for Phase 3, plus the in-app mini player.
  *
  * Renders 16:9 ExoPlayer surface, live stream details, quality switcher,
  * error handling, and intent launching for official apps.
  *
- * The video surface is a single stable composable slot: fullscreen and
- * picture-in-picture only change the slot's size and hide the surrounding
- * chrome, so the PlayerView (and its surface) is never recreated when the
- * layout mode changes.
+ * The video surface is a single stable composable slot: fullscreen,
+ * picture-in-picture and the collapsed mini card only change the slot's size,
+ * position and shape and hide the surrounding chrome, so the PlayerView (and
+ * its surface) is never recreated when the layout mode changes. The host stays
+ * composed while collapsed (the caller keeps it in the tree with
+ * [minimized] = true), which is what lets the surface slide instead of
+ * detaching and flashing black.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,6 +115,12 @@ fun FullPlayerScreen(
     vm: StreamViewModel = viewModel(),
     isFavorite: Boolean? = null,
     onToggleFavorite: () -> Unit = {},
+    /** Collapse into the mini card. Only [onClose] stops playback. */
+    onMinimize: () -> Unit = onClose,
+    /** Expand the collapsed card back to the full player. */
+    onExpand: () -> Unit = {},
+    /** Render as the floating mini card instead of the full player. */
+    minimized: Boolean = false,
     modifier: Modifier = Modifier,
     backgroundPlayback: Boolean = false,
     keepScreenAwake: Boolean = true,
@@ -113,10 +129,11 @@ fun FullPlayerScreen(
     val controller = vm.controller
     var showQualitySheet by remember { mutableStateOf(false) }
 
-    // Keep the screen on while the player is active — unless the user opted out.
+    // Keep the screen on while the player is active — unless the user opted out
+    // or collapsed to the mini card (the phone may sleep behind it).
     val view = LocalView.current
-    DisposableEffect(keepScreenAwake) {
-        view.keepScreenOn = keepScreenAwake
+    DisposableEffect(keepScreenAwake, minimized) {
+        view.keepScreenOn = keepScreenAwake && !minimized
         onDispose { view.keepScreenOn = false }
     }
 
@@ -127,8 +144,9 @@ fun FullPlayerScreen(
     val mainActivity = context as? MainActivity
     val isInPip = mainActivity?.isInPip == true
     // Full-bleed covers both immersive fullscreen and the PiP window: no
-    // system-bar padding, no header, no info column.
-    val fullBleed = isFullscreen || isInPip
+    // system-bar padding, no header, no info column. The mini card is never
+    // full-bleed — it is just a small window over the app.
+    val fullBleed = (isFullscreen || isInPip) && !minimized
 
     /** Hides system bars and locks landscape for a true fullscreen experience. */
     fun enterFullscreen() {
@@ -253,39 +271,94 @@ fun FullPlayerScreen(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .then(if (fullBleed) Modifier else Modifier.safeContentPadding())
-            .background(if (fullBleed) Color.Black else MaterialTheme.colorScheme.background)
+            .background(
+                when {
+                    // The card floats over whichever tab is showing behind it.
+                    minimized -> Color.Transparent
+                    fullBleed -> Color.Black
+                    else -> MaterialTheme.colorScheme.background
+                }
+            )
     ) {
+        // Insets stay as padding inside the chrome instead of padding the whole
+        // container: the video rect and the mini-card rect must live in one
+        // coordinate space, otherwise the slot cannot animate between them.
+        val statusBarTop = WindowInsets.statusBars
+            .asPaddingValues()
+            .calculateTopPadding()
+        val navigationBottom = WindowInsets.navigationBars
+            .asPaddingValues()
+            .calculateBottomPadding()
+
         // The header is a fixed 56dp in the normal layout; in fullscreen it is
         // an overlay and takes no space away from the video.
         val headerHeight = if (fullBleed) 0.dp else 56.dp
+        val videoTop = if (fullBleed) 0.dp else statusBarTop + headerHeight
         val idealVideoHeight = maxWidth * 9f / 16f
         // Clamp so a landscape viewport never pushes the video past the bottom.
         val videoHeight = if (fullBleed) {
             maxHeight
         } else {
-            minOf(idealVideoHeight, (maxHeight - headerHeight).coerceAtLeast(0.dp))
+            minOf(idealVideoHeight, (maxHeight - videoTop).coerceAtLeast(0.dp))
         }
-        val infoTop = headerHeight + videoHeight
+        val infoTop = videoTop + videoHeight
         val infoHeight = (maxHeight - infoTop).coerceAtLeast(0.dp)
+
+        // Collapsed slot: a 160x90 card sitting just above the floating tab bar
+        // (66dp tall, 10dp margin, one 8dp gap).
+        val miniCardWidth = 160.dp
+        val miniCardHeight = 90.dp
+        val miniCardX = (maxWidth - miniCardWidth - 20.dp).coerceAtLeast(0.dp)
+        val miniCardY = (
+            maxHeight - miniCardHeight - navigationBottom - 76.dp - 8.dp
+            ).coerceAtLeast(0.dp)
+
+        val slideSpec = tween<Dp>(durationMillis = 260)
+        val videoX by animateDpAsState(
+            targetValue = if (minimized) miniCardX else 0.dp,
+            animationSpec = slideSpec,
+            label = "videoX",
+        )
+        val videoY by animateDpAsState(
+            targetValue = if (minimized) miniCardY else videoTop,
+            animationSpec = slideSpec,
+            label = "videoY",
+        )
+        val videoSlotWidth by animateDpAsState(
+            targetValue = if (minimized) miniCardWidth else maxWidth,
+            animationSpec = slideSpec,
+            label = "videoWidth",
+        )
+        val videoSlotHeight by animateDpAsState(
+            targetValue = if (minimized) miniCardHeight else videoHeight,
+            animationSpec = slideSpec,
+            label = "videoHeight",
+        )
+        val videoCorner by animateDpAsState(
+            targetValue = if (minimized) 14.dp else 0.dp,
+            animationSpec = slideSpec,
+            label = "videoCorner",
+        )
 
         // Single video slot — one AndroidView call site for every layout mode.
         Box(
             modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = headerHeight)
+                .offset(x = videoX, y = videoY)
+                .size(width = videoSlotWidth, height = videoSlotHeight)
                 .then(
-                    if (fullBleed) {
-                        Modifier.fillMaxSize()
+                    if (minimized) {
+                        Modifier.shadow(12.dp, RoundedCornerShape(videoCorner))
                     } else {
-                        Modifier.fillMaxWidth().height(videoHeight)
+                        Modifier
                     }
                 )
+                .clip(RoundedCornerShape(videoCorner))
                 .background(Color.Black)
                 .onGloballyPositioned { coords ->
                     // Source rect hint drives the PiP enter animation; it must
                     // be the video bounds in window pixels, not the whole screen.
-                    if (!isInPip) {
+                    // The collapsed card reports nothing so it cannot arm PiP.
+                    if (!isInPip && !minimized) {
                         val bounds = coords.boundsInWindow()
                         if (!bounds.isEmpty) {
                             mainActivity?.updatePipSourceRect(
@@ -307,12 +380,42 @@ fun FullPlayerScreen(
                         useController = true
                     }.also { playerView = it }
                 },
-                update = { view -> view.useController = !isInPip },
+                update = { view -> view.useController = !isInPip && !minimized },
                 modifier = Modifier.fillMaxSize(),
             )
 
+            if (minimized) {
+                // Tap anywhere on the card to expand; the stop button sits on
+                // top of that tap target so closing never needs a long press.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            onClickLabel = "Expand player",
+                            onClick = onExpand,
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(4.dp)
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .clickable(onClickLabel = "Stop playback", onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = TukiIcons.Close,
+                        contentDescription = "Stop playback",
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+
             // Spinner overlay while resolving or switching qualities
-            if (controller.extracting) {
+            if (controller.extracting && !minimized) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -332,20 +435,29 @@ fun FullPlayerScreen(
             }
         }
 
-        if (!fullBleed) {
-            // Header with Back button, streamer title, platform tag, and favorite star
+        if (!fullBleed && !minimized) {
+            // Header with collapse button, streamer title, platform tag,
+            // favorite star and stop button.
             PlayerHeader(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
+                    .offset(y = statusBarTop)
                     .fillMaxWidth()
-                    .height(headerHeight),
+                    .height(headerHeight)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    ),
                 streamerName = streamerName,
                 platform = platform,
                 platformColor = platformColor,
                 isFavorite = isFavorite,
                 isFullscreen = false,
                 showInfo = false,
-                onBack = onClose,
+                onBack = {
+                    showQualitySheet = false
+                    onMinimize()
+                },
+                onClose = onClose,
                 onToggleFavorite = onToggleFavorite,
                 onToggleFullscreen = {
                     isFullscreen = true
@@ -361,6 +473,9 @@ fun FullPlayerScreen(
                     .offset(y = infoTop)
                     .fillMaxWidth()
                     .height(infoHeight)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 controller = controller,
@@ -374,7 +489,7 @@ fun FullPlayerScreen(
             )
         }
 
-        if (isFullscreen && !isInPip) {
+        if (isFullscreen && !isInPip && !minimized) {
             // Immersive chrome floats over the video instead of taking layout space.
             PlayerHeader(
                 modifier = Modifier
@@ -398,6 +513,7 @@ fun FullPlayerScreen(
                 showInfo = showFullscreenInfo,
                 infoHasError = controller.playerError != null || controller.errorDetails != null,
                 onBack = { leaveFullscreen() },
+                onClose = onClose,
                 onToggleFavorite = onToggleFavorite,
                 onToggleFullscreen = { leaveFullscreen() },
                 onToggleInfo = { showFullscreenInfo = !showFullscreenInfo },
@@ -405,7 +521,7 @@ fun FullPlayerScreen(
             )
         }
 
-        if (isFullscreen && !isInPip && showFullscreenInfo) {
+        if (isFullscreen && !isInPip && !minimized && showFullscreenInfo) {
             // Scrim: tap anywhere outside the sheet to dismiss.
             Box(
                 modifier = Modifier
@@ -550,7 +666,12 @@ fun FullPlayerScreen(
     }
 }
 
-/** Header row shared by the normal and immersive layouts. */
+/**
+ * Header row shared by the normal and immersive layouts.
+ *
+ * [onBack] collapses (or leaves immersive fullscreen); only [onClose] stops the
+ * stream, so leaving the player never silently kills playback.
+ */
 @Composable
 private fun PlayerHeader(
     streamerName: String,
@@ -561,6 +682,7 @@ private fun PlayerHeader(
     showInfo: Boolean,
     infoHasError: Boolean = false,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onToggleInfo: () -> Unit,
@@ -573,8 +695,8 @@ private fun PlayerHeader(
     ) {
         IconButton(onClick = onBack) {
             Icon(
-                imageVector = TukiIcons.ArrowBack,
-                contentDescription = "Back",
+                imageVector = if (isFullscreen) TukiIcons.ArrowBack else TukiIcons.Minimize,
+                contentDescription = if (isFullscreen) "Exit fullscreen" else "Minimize player",
                 tint = contentColor,
             )
         }
@@ -634,6 +756,14 @@ private fun PlayerHeader(
             Icon(
                 imageVector = if (isFullscreen) TukiIcons.FullscreenExit else TukiIcons.Fullscreen,
                 contentDescription = if (isFullscreen) "Exit fullscreen" else "Enter fullscreen",
+                tint = contentColor,
+            )
+        }
+
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = TukiIcons.Close,
+                contentDescription = "Stop playback",
                 tint = contentColor,
             )
         }
