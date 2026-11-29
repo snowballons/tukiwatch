@@ -233,7 +233,8 @@ separately from the APK and is not part of the Android build.
 - No API secrets are bundled in the APK. Any optional platform credentials are
   supplied by the user and stored locally.
 - To report a vulnerability, email **tukiwatch@snowballons.com** — please do not
-  open a public issue for security bugs.
+  open a public issue for security bugs. See [`SECURITY.md`](SECURITY.md) for
+  scope, supported versions and what to include in a report.
 
 ---
 

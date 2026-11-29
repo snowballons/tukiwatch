@@ -130,14 +130,25 @@ FastAPI backend; their paths are historical.
 - The KMP build now ships as `com.tukiwatch.app` (versionCode 13, v1.1.5) so it
   upgrades the Expo app in place. Release builds must be signed with the old
   keystore; debug installs require uninstalling the Expo app first.
-
-## [Unreleased]
+- **Release notes are the changelog section, not a link to it.** The
+  `Android Release APK` workflow normalises the `version` input (a leading `v`
+  is stripped), so `v1.2.0` no longer yields the tag `vv1.2.0` or an empty
+  changelog lookup, and it fails the run when `CHANGELOG.md` has no section for
+  the version instead of silently publishing a "See CHANGELOG.md" placeholder.
+  The arbitrary 120-line truncation of the notes was removed.
+- Root documentation points at `SECURITY.md` for vulnerability reports.
 
 ### Added
 
-### Changed
+- `SECURITY.md` — supported versions, private reporting channel, in-scope
+  surfaces, and what to expect after a report.
 
-### Fixed
+### Removed
+
+- `version.json` — the retired Expo client's OTA manifest. Nothing in the KMP
+  app reads it, and its `apkUrl` values (`tukiwatch-1.1.8-universal.apk`,
+  `-arm64.apk`) never matched an asset on any published release, which ships a
+  single `androidApp-release.apk`.
 
 ## [1.2.0] - 2026-11-15
 

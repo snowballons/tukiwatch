@@ -114,32 +114,55 @@ jobs:
           path: ${{ steps.apk.outputs.path }}
           retention-days: 30
 
-      # ── 10. Extract changelog for this version ─────────────────────────────
+      # ── 10. Normalise the requested version ────────────────────────────────
+      # The input is documented as a bare version ("1.2.0"), but a leading "v"
+      # is accepted and stripped. v1.2.0 previously produced the tag
+      # "vv1.2.0" (tag_name prefixes a "v") and made the changelog lookup
+      # below match nothing, so the release body fell back to a link.
+      - name: Resolve version and tag
+        if: github.event.inputs.version != ''
+        id: version
+        run: |
+          RAW="${{ github.event.inputs.version }}"
+          VERSION="${RAW#v}"
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Version '${RAW}' is not a semver version (expected e.g. 1.2.0 or v1.2.0)."
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Resolved '${RAW}' -> version ${VERSION}, tag v${VERSION}"
+
+      # ── 11. Extract changelog for this version ─────────────────────────────
       # Parses CHANGELOG.md to pull out the section for the requested version.
-      # Falls back to a generic message if the version block is not found.
+      # The section heading may carry a date ("## [1.2.0] - 2026-11-15"), so the
+      # pattern matches the bracket then requires whitespace or end of line.
+      # A missing section fails the run: the release body must carry the actual
+      # changes, not a pointer to the file.
       - name: Extract changelog for version
         if: github.event.inputs.version != ''
         id: changelog
         run: |
-          VERSION="${{ github.event.inputs.version }}"
-          # Match the block between "## [VERSION]" and the next "## [" heading
+          VERSION="${{ steps.version.outputs.version }}"
+          ESCAPED=$(printf '%s' "$VERSION" | sed 's/\./\\./g')
           NOTES=$(awk \
-            "/^## \[${VERSION}\]/{found=1; next} found && /^## \[/{exit} found{print}" \
-            CHANGELOG.md | sed '/^[[:space:]]*$/d' | head -120)
+            "/^## \[${ESCAPED}\]([[:space:]]|\$)/{found=1; next} found && /^## \[/{exit} found{print}" \
+            CHANGELOG.md | sed '/^[[:space:]]*$/d')
           if [ -z "$NOTES" ]; then
-            NOTES="See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+            echo "::error::CHANGELOG.md has no '## [${VERSION}]' section. Add the release notes before publishing."
+            exit 1
           fi
-          # Write to a temp file to safely handle multi-line content
-          echo "$NOTES" > /tmp/release_notes.md
+          printf '%s\n' "$NOTES" > /tmp/release_notes.md
           echo "notes_file=/tmp/release_notes.md" >> "$GITHUB_OUTPUT"
+          echo "Extracted $(printf '%s' "$NOTES" | wc -l) lines of release notes for ${VERSION}"
 
-      # ── 11. GitHub Release (only when version is supplied) ─────────────────
+      # ── 12. GitHub Release (only when version is supplied) ─────────────────
       - name: Create GitHub Release
         if: github.event.inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v${{ github.event.inputs.version }}
-          name: "TukiWatch v${{ github.event.inputs.version }}"
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "TukiWatch ${{ steps.version.outputs.tag }}"
           body_path: ${{ steps.changelog.outputs.notes_file }}
           files: ${{ steps.apk.outputs.path }}
           generate_release_notes: false
