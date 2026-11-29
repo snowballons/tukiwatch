@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -395,22 +396,29 @@ fun FullPlayerScreen(
                             onClick = onExpand,
                         )
                 )
+                // A full 48dp touch target sits on top of the expand layer so
+                // a near-miss on the 26dp button cannot open the player.
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black.copy(alpha = 0.5f))
+                        .size(48.dp)
                         .clickable(onClickLabel = "Stop playback", onClick = onClose),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = TukiIcons.Close,
-                        contentDescription = "Stop playback",
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = TukiIcons.Close,
+                            contentDescription = "Stop playback",
+                            tint = Color.White,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
                 }
             }
 
@@ -797,6 +805,9 @@ private fun StreamInfoContent(
             text = displayTitle,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
+            // The player is not wrapped in a Surface, so LocalContentColor is
+            // the default black and would vanish against the dark chrome.
+            color = MaterialTheme.colorScheme.onSurface,
         )
 
         // Author & Live status row
