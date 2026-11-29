@@ -337,4 +337,85 @@ object TukiIcons {
             close()
         }
     }.build()
+
+    /** Stacked wide cards — Home layout "cards". */
+    val LayoutCards: ImageVector = ImageVector.Builder(
+        name = "LayoutCards",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(4f, 4f)
+            horizontalLineToRelative(16f)
+            verticalLineToRelative(6f)
+            horizontalLineToRelative(-16f)
+            close()
+            moveTo(4f, 14f)
+            horizontalLineToRelative(16f)
+            verticalLineToRelative(6f)
+            horizontalLineToRelative(-16f)
+            close()
+        }
+    }.build()
+
+    /** Two-column grid — Home layout "grid". */
+    val LayoutGrid: ImageVector = ImageVector.Builder(
+        name = "LayoutGrid",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(3f, 3f)
+            horizontalLineToRelative(8f)
+            verticalLineToRelative(8f)
+            horizontalLineToRelative(-8f)
+            close()
+            moveTo(13f, 3f)
+            horizontalLineToRelative(8f)
+            verticalLineToRelative(8f)
+            horizontalLineToRelative(-8f)
+            close()
+            moveTo(3f, 13f)
+            horizontalLineToRelative(8f)
+            verticalLineToRelative(8f)
+            horizontalLineToRelative(-8f)
+            close()
+            moveTo(13f, 13f)
+            horizontalLineToRelative(8f)
+            verticalLineToRelative(8f)
+            horizontalLineToRelative(-8f)
+            close()
+        }
+    }.build()
+
+    /** Dense rows — Home layout "compact". */
+    val LayoutList: ImageVector = ImageVector.Builder(
+        name = "LayoutList",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(3f, 5f)
+            horizontalLineToRelative(18f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-18f)
+            close()
+            moveTo(3f, 11f)
+            horizontalLineToRelative(18f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-18f)
+            close()
+            moveTo(3f, 17f)
+            horizontalLineToRelative(18f)
+            verticalLineToRelative(2f)
+            horizontalLineToRelative(-18f)
+            close()
+        }
+    }.build()
 }

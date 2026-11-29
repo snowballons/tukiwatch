@@ -2,7 +2,6 @@ package com.snowballons.tukiwatch.ui
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -40,12 +44,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.snowballons.tukiwatch.liveness.LiveStream
 import com.snowballons.tukiwatch.liveness.STATUS_ONLINE
+import com.snowballons.tukiwatch.prefs.Prefs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,18 +63,19 @@ fun HomeScreen(
     onStreamClick: (LiveStream) -> Unit,
     modifier: Modifier = Modifier,
     greeting: String = "Live Now",
+    layout: String = Prefs.LAYOUT_CARDS,
+    onLayoutChange: (String) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val haptic = rememberHaptics()
     var searchQuery by remember { mutableStateOf("") }
     var selectedPlatform by remember { mutableStateOf("all") }
 
-    // Filter to only online streams for Home
     val liveStreams = remember(streams) {
         streams.filter { it.status == STATUS_ONLINE }
     }
 
-    // Available platforms from live streams
     val platforms = remember(liveStreams) {
         val unique = liveStreams.mapNotNull { it.platform }.distinct()
         listOf("all") + unique
@@ -88,19 +95,20 @@ fun HomeScreen(
         }
     }
 
+    val resolvedLayout = layout.takeIf { it in Prefs.HOME_LAYOUT_OPTIONS } ?: Prefs.LAYOUT_CARDS
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        // Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 10.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = greeting,
                     style = MaterialTheme.typography.bodyMedium,
@@ -117,6 +125,19 @@ fun HomeScreen(
                     text = "${liveStreams.size} channels live",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onLayoutChange(nextHomeLayout(resolvedLayout))
+                },
+            ) {
+                Icon(
+                    imageVector = homeLayoutIcon(resolvedLayout),
+                    contentDescription = "Change listing layout",
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
 
@@ -140,7 +161,6 @@ fun HomeScreen(
             }
         }
 
-        // Offline / Degraded connection alert banner with Retry
         if (degraded) {
             Card(
                 modifier = Modifier
@@ -175,7 +195,6 @@ fun HomeScreen(
             }
         }
 
-        // Search bar with Clear (X) icon
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
@@ -199,7 +218,6 @@ fun HomeScreen(
             shape = RoundedCornerShape(12.dp),
         )
 
-        // Platform filter row
         if (platforms.size > 2) {
             Row(
                 modifier = Modifier
@@ -225,7 +243,6 @@ fun HomeScreen(
 
         Spacer(Modifier.height(4.dp))
 
-        // Pull-to-refresh wraps both the list and the empty state
         val pullState = rememberPullToRefreshState()
         PullToRefreshBox(
             isRefreshing = loading,
@@ -239,7 +256,6 @@ fun HomeScreen(
                 .fillMaxWidth(),
         ) {
             if (filtered.isEmpty()) {
-                // Illustrated empty state — scrollable so PTR gesture is reachable
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(vertical = 80.dp),
@@ -284,23 +300,80 @@ fun HomeScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(filtered, key = { it.id }) { stream ->
-                        StreamCard(
-                            stream = stream,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onStreamClick(stream)
-                            },
-                        )
+                when (resolvedLayout) {
+                    Prefs.LAYOUT_GRID -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            state = gridState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(filtered, key = { it.id }) { stream ->
+                                StreamCard(
+                                    stream = stream,
+                                    thumbnailHeight = 96.dp,
+                                    compact = true,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onStreamClick(stream)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    Prefs.LAYOUT_COMPACT -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(filtered, key = { it.id }) { stream ->
+                                StreamRowCard(
+                                    stream = stream,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onStreamClick(stream)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            items(filtered, key = { it.id }) { stream ->
+                                StreamCard(
+                                    stream = stream,
+                                    thumbnailHeight = 130.dp,
+                                    onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onStreamClick(stream)
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private fun nextHomeLayout(current: String): String = when (current) {
+    Prefs.LAYOUT_CARDS -> Prefs.LAYOUT_GRID
+    Prefs.LAYOUT_GRID -> Prefs.LAYOUT_COMPACT
+    else -> Prefs.LAYOUT_CARDS
+}
+
+private fun homeLayoutIcon(layout: String): ImageVector = when (layout) {
+    Prefs.LAYOUT_GRID -> TukiIcons.LayoutGrid
+    Prefs.LAYOUT_COMPACT -> TukiIcons.LayoutList
+    else -> TukiIcons.LayoutCards
 }

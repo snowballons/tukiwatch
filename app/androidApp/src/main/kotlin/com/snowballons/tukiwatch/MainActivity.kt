@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -429,6 +430,7 @@ fun AppContent(
     var activeTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
     var activeOverlay by rememberSaveable { mutableStateOf<OverlayScreen?>(null) }
     val homeListState = rememberLazyListState()
+    val homeGridState = rememberLazyGridState()
     val libraryListState = rememberLazyListState()
 
     // Inform MainActivity whether the player overlay is active so it can enter PiP on Home press
@@ -580,9 +582,14 @@ fun AppContent(
                                 loading = loading,
                                 degraded = degraded,
                                 greeting = getTimeGreeting(),
+                                layout = prefs.homeLayout,
+                                onLayoutChange = { layout ->
+                                    scope.launch { app.prefs.setHomeLayout(layout) }
+                                },
                                 onRefresh = { libraryVm.refresh() },
                                 onStreamClick = { stream -> onPlayLiveStream(stream) },
                                 listState = homeListState,
+                                gridState = homeGridState,
                             )
                         }
                         MainTab.MY_LIST -> {
@@ -657,6 +664,9 @@ fun AppContent(
                                 },
                                 onMyListSortChange = { sort ->
                                     scope.launch { app.prefs.setMyListSort(sort) }
+                                },
+                                onHomeLayoutChange = { layout ->
+                                    scope.launch { app.prefs.setHomeLayout(layout) }
                                 },
                                 onHapticsChange = { on ->
                                     scope.launch { app.prefs.setHapticsEnabled(on) }

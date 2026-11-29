@@ -69,6 +69,7 @@ fun SettingsScreen(
     onUpdateRemindersChange: (Boolean) -> Unit,
     onShowOfflineChange: (Boolean) -> Unit,
     onMyListSortChange: (String) -> Unit,
+    onHomeLayoutChange: (String) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onReduceMotionChange: (Boolean) -> Unit,
     onExportBackup: () -> Unit,
@@ -177,6 +178,25 @@ fun SettingsScreen(
                 onCheckedChange = onUpdateRemindersChange,
                 divider = false,
             )
+        }
+
+        // ---- Home ----
+        SettingsGroup("Home") {
+            SettingsSegmentedRow(
+                title = "Live stream layout",
+                subtitle = "How channels are listed on the Home tab",
+                divider = false,
+            ) {
+                Segmented(
+                    options = listOf(
+                        Prefs.LAYOUT_CARDS to "Cards",
+                        Prefs.LAYOUT_GRID to "Grid",
+                        Prefs.LAYOUT_COMPACT to "Compact",
+                    ),
+                    selected = prefs.homeLayout,
+                    onSelect = onHomeLayoutChange,
+                )
+            }
         }
 
         // ---- My List ----

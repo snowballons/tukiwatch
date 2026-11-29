@@ -39,6 +39,10 @@ data class Prefs(
     /** "live" | "recent" | "name". */
     val myListSort: String = SORT_LIVE,
 
+    // Home
+    /** "cards" | "grid" | "compact". */
+    val homeLayout: String = LAYOUT_CARDS,
+
     // Interaction
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
@@ -57,8 +61,12 @@ data class Prefs(
         const val SORT_LIVE = "live"
         const val SORT_RECENT = "recent"
         const val SORT_NAME = "name"
+        const val LAYOUT_CARDS = "cards"
+        const val LAYOUT_GRID = "grid"
+        const val LAYOUT_COMPACT = "compact"
         val QUALITY_OPTIONS = listOf("auto", "source", "1080", "720", "480")
         val CHECK_INTERVAL_OPTIONS = listOf(2, 5, 10, 0)
+        val HOME_LAYOUT_OPTIONS = listOf(LAYOUT_CARDS, LAYOUT_GRID, LAYOUT_COMPACT)
     }
 }
 
@@ -95,6 +103,9 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             myListSort = entries[MY_LIST_SORT]
                 ?.takeIf { it in listOf(Prefs.SORT_LIVE, Prefs.SORT_RECENT, Prefs.SORT_NAME) }
                 ?: Prefs.SORT_LIVE,
+            homeLayout = entries[HOME_LAYOUT]
+                ?.takeIf { it in Prefs.HOME_LAYOUT_OPTIONS }
+                ?: Prefs.LAYOUT_CARDS,
             hapticsEnabled = entries[HAPTICS_ENABLED] ?: true,
             reduceMotion = entries[REDUCE_MOTION] ?: false,
             updateSkipVersion = entries[UPDATE_SKIP_VERSION],
@@ -142,6 +153,11 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             if (sort == Prefs.SORT_RECENT || sort == Prefs.SORT_NAME) sort else Prefs.SORT_LIVE
     }
 
+    suspend fun setHomeLayout(layout: String) = store.edit {
+        it[HOME_LAYOUT] =
+            if (layout in Prefs.HOME_LAYOUT_OPTIONS) layout else Prefs.LAYOUT_CARDS
+    }
+
     suspend fun setHapticsEnabled(enabled: Boolean) =
         store.edit { it[HAPTICS_ENABLED] = enabled }
 
@@ -176,6 +192,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         val UPDATE_REMINDERS = booleanPreferencesKey("update_reminders")
         val SHOW_OFFLINE_CHANNELS = booleanPreferencesKey("show_offline_channels")
         val MY_LIST_SORT = stringPreferencesKey("my_list_sort")
+        val HOME_LAYOUT = stringPreferencesKey("home_layout")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
         val UPDATE_SKIP_VERSION = longPreferencesKey("update_skip_version")

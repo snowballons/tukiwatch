@@ -2,10 +2,12 @@ package com.snowballons.tukiwatch.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.snowballons.tukiwatch.liveness.LiveStream
@@ -33,10 +36,22 @@ import com.snowballons.tukiwatch.liveness.STATUS_ONLINE
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 
+private fun LiveStream.titleText(): String =
+    if (status == STATUS_ONLINE && title.isNotBlank()) {
+        title
+    } else if (status == STATUS_ERROR) {
+        error ?: errorDetails?.message ?: "Stream error"
+    } else {
+        "Offline"
+    }
+
 /**
  * Visual card for streams matching the original mobile design.
  * Features a 16:9 thumbnail preview with floating live badge, platform pill,
  * cache freshness tag, streamer name, title, category, and viewer count.
+ *
+ * [thumbnailHeight] and [compact] let Home's cards / grid modes share one
+ * composable instead of forking the layout.
  */
 @Composable
 fun StreamCard(
@@ -44,33 +59,29 @@ fun StreamCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    thumbnailHeight: Dp = 150.dp,
+    compact: Boolean = false,
 ) {
     val platformColor = PlatformColors.platformColor(stream.platform)
     val liveColor = LocalTukiPalette.current.live
-
-    val titleText = if (stream.status == STATUS_ONLINE && stream.title.isNotBlank()) {
-        stream.title
-    } else if (stream.status == STATUS_ERROR) {
-        stream.error ?: stream.errorDetails?.message ?: "Stream error"
-    } else {
-        "Offline"
-    }
+    val titleText = stream.titleText()
+    val contentPad = if (compact) 8.dp else 12.dp
+    val badgePad = if (compact) 6.dp else 8.dp
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(if (compact) 12.dp else 16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 16:9 Thumbnail section with floating status & platform overlays
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp)
+                    .height(thumbnailHeight)
                     .background(Color.Black)
             ) {
                 val thumbnailUri = stream.thumbnail.takeIf { it.isNotBlank() }
@@ -85,21 +96,19 @@ fun StreamCard(
                         .alpha(0.85f),
                 )
 
-                // Top-Left: Live / Offline Status Pill
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(8.dp)
+                        .padding(badgePad)
                 ) {
                     StatusPill(stream.status)
                 }
 
-                // Top-Right: Platform Badge
                 stream.platform?.let { platform ->
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(8.dp)
+                            .padding(badgePad)
                             .clip(RoundedCornerShape(4.dp))
                             .background(platformColor.copy(alpha = 0.9f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -113,12 +122,11 @@ fun StreamCard(
                     }
                 }
 
-                // Bottom-Right: Quick Play badge on live streams
-                if (stream.status == STATUS_ONLINE) {
+                if (stream.status == STATUS_ONLINE && !compact) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(8.dp)
+                            .padding(badgePad)
                             .clip(RoundedCornerShape(12.dp))
                             .background(liveColor.copy(alpha = 0.9f))
                             .padding(horizontal = 8.dp, vertical = 3.dp)
@@ -133,11 +141,10 @@ fun StreamCard(
                 }
             }
 
-            // Card content: Streamer, title, category & viewer details
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(12.dp)
+                    .padding(contentPad)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -146,7 +153,11 @@ fun StreamCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stream.streamerName,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = if (compact) {
+                                MaterialTheme.typography.titleSmall
+                            } else {
+                                MaterialTheme.typography.titleMedium
+                            },
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -158,7 +169,7 @@ fun StreamCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = if (compact) 1 else 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -169,18 +180,118 @@ fun StreamCard(
                     }
                 }
 
-                // Meta row: category + viewer count
-                val metaParts = listOfNotNull(
-                    stream.category?.takeIf { it.isNotBlank() },
-                    stream.viewerCount?.let { "$it viewers" }
+                if (!compact) {
+                    val metaParts = listOfNotNull(
+                        stream.category?.takeIf { it.isNotBlank() },
+                        stream.viewerCount?.let { "$it viewers" }
+                    )
+
+                    if (metaParts.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = metaParts.joinToString("  •  "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Dense list row: 96×54 thumb beside title/meta. Used by Home's compact layout.
+ */
+@Composable
+fun StreamRowCard(
+    stream: LiveStream,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val platformColor = PlatformColors.platformColor(stream.platform)
+    val titleText = stream.titleText()
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp)
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(96.dp)
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.Black)
+            ) {
+                val thumbnailUri = stream.thumbnail.takeIf { it.isNotBlank() }
+                    ?: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?q=80&w=600&h=338&fit=crop"
+
+                AsyncImage(
+                    model = thumbnailUri,
+                    contentDescription = stream.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(0.85f),
                 )
 
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                ) {
+                    StatusPill(stream.status)
+                }
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = stream.streamerName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = titleText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val metaParts = listOfNotNull(
+                    stream.platform?.uppercase(),
+                    stream.category?.takeIf { it.isNotBlank() },
+                    stream.viewerCount?.let { "$it viewers" },
+                )
                 if (metaParts.isNotEmpty()) {
-                    Spacer(Modifier.height(6.dp))
                     Text(
-                        text = metaParts.joinToString("  •  "),
+                        text = metaParts.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        color = platformColor.copy(alpha = 0.9f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -60,6 +60,12 @@ FastAPI backend; their paths are historical.
     - `OnboardingScreen`: first-run walkthrough with DataStore completion persistence.
     - `StreamCard`: responsive card with status pills, platform badges, and metadata.
 
+### Added
+
+- Home listing layouts — Cards, Grid (2-column), and Compact (96×54 row thumbs).
+  Toggle from the Home header icon or Settings → Home; preference is persisted
+  in DataStore like My List sort.
+
 ### Fixed
 
 - Persistent black gap under the status bar on every screen. The window still
