@@ -908,16 +908,17 @@ private fun StreamInfoContent(
                 .padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            OutlinedButton(
-                onClick = onToggleFavorite,
-                modifier = Modifier.weight(1f)
-            ) {
-                val favText = when (isFavorite) {
-                    true -> "★ Saved"
-                    false -> "+ Save"
-                    null -> "Save"
+            // Only offer the action while it can still do something: once the
+            // stream is in My List, a static "★ Saved" button is dead weight on
+            // a screen that should be showing the stream. The header star still
+            // reflects and toggles the same state, so un-saving stays reachable.
+            if (isFavorite != true) {
+                OutlinedButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (isFavorite == false) "+ Save" else "Save", maxLines = 1)
                 }
-                Text(favText, maxLines = 1)
             }
 
             val targetPlatformName = platform?.replaceFirstChar { it.uppercase() } ?: "App"
