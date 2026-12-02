@@ -141,6 +141,7 @@ fun LibraryScreen(
                     Icon(
                         imageVector = TukiIcons.Refresh,
                         contentDescription = "Refresh My List",
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }

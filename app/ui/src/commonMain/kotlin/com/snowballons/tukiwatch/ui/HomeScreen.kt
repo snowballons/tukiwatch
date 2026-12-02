@@ -159,6 +159,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = TukiIcons.Refresh,
                         contentDescription = "Refresh live streams",
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                 }
             }

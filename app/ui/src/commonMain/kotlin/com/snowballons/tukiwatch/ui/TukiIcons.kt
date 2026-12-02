@@ -2,6 +2,7 @@ package com.snowballons.tukiwatch.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
@@ -439,22 +440,32 @@ object TukiIcons {
         viewportWidth = 24f,
         viewportHeight = 24f,
     ).apply {
+        // Ring drawn as two concentric circles under the even-odd rule, so the
+        // hole can never be cancelled out by the fill winding the way a single
+        // outer-plus-inner outline does.
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd,
+        ) {
+            moveTo(20f, 12f)
+            curveTo(20f, 16.42f, 16.42f, 20f, 12f, 20f)
+            curveTo(7.58f, 20f, 4f, 16.42f, 4f, 12f)
+            curveTo(4f, 7.58f, 7.58f, 4f, 12f, 4f)
+            curveTo(16.42f, 4f, 20f, 7.58f, 20f, 12f)
+            close()
+            moveTo(17.6f, 12f)
+            curveTo(17.6f, 15.09f, 15.09f, 17.6f, 12f, 17.6f)
+            curveTo(8.91f, 17.6f, 6.4f, 15.09f, 6.4f, 12f)
+            curveTo(6.4f, 8.91f, 8.91f, 6.4f, 12f, 6.4f)
+            curveTo(15.09f, 6.4f, 17.6f, 8.91f, 17.6f, 12f)
+            close()
+        }
+        // Arrow head cutting across the ring at roughly 2 o'clock. A separate
+        // path: inside the even-odd ring its overlap would punch a hole.
         path(fill = SolidColor(Color.Black)) {
-            // Open ring, broken at the top right where the arrow head sits.
-            moveTo(17.65f, 6.35f)
-            curveTo(16.2f, 4.9f, 14.21f, 4f, 12f, 4f)
-            curveTo(7.58f, 4f, 4.01f, 7.58f, 4.01f, 12f)
-            curveTo(4.01f, 16.42f, 7.58f, 20f, 12f, 20f)
-            curveTo(15.73f, 20f, 18.84f, 17.45f, 19.73f, 14f)
-            horizontalLineToRelative(-2.08f)
-            curveTo(16.83f, 16.33f, 14.61f, 18f, 12f, 18f)
-            curveTo(8.69f, 18f, 6f, 15.31f, 6f, 12f)
-            curveTo(6f, 8.69f, 8.69f, 6f, 12f, 6f)
-            curveTo(13.66f, 6f, 15.14f, 6.69f, 16.22f, 7.78f)
-            lineTo(13f, 11f)
-            horizontalLineTo(20f)
-            verticalLineTo(4f)
-            lineToRelative(-2.35f, 2.35f)
+            moveTo(18.9f, 10f)
+            lineTo(17.4f, 4.9f)
+            lineTo(14f, 8.3f)
             close()
         }
     }.build()
