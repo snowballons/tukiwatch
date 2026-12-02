@@ -1,6 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -18,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +58,55 @@ fun StatusPill(
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = color,
+        )
+    }
+}
+
+/**
+ * Single-select platform filter chip.
+ *
+ * Material3's [androidx.compose.material3.FilterChip] is 32 dp tall and sits
+ * inside a 48 dp minimum touch target, which on a phone reads as a second
+ * toolbar under the search field. This draws the same affordance at 30 dp with
+ * a 12 sp label and no leading/trailing slots, so the filter row costs less
+ * vertical space while keeping selectable semantics for TalkBack.
+ */
+@Composable
+fun TukiFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(50)
+    Box(
+        modifier = modifier
+            .height(30.dp)
+            .clip(shape)
+            .background(
+                if (selected) colors.primaryContainer
+                else colors.surfaceVariant.copy(alpha = 0.5f)
+            )
+            .border(
+                width = 1.dp,
+                color = if (selected) Color.Transparent else colors.outline.copy(alpha = 0.4f),
+                shape = shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.Checkbox,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+            maxLines = 1,
         )
     }
 }
