@@ -37,6 +37,7 @@ FDROID_TODO.md
 .vscode/
 .idea/
 .commandcode/
+.gortex/
 *.swp
 *.swo
 *~
