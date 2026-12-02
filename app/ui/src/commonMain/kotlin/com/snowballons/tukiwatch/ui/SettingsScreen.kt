@@ -65,6 +65,7 @@ fun SettingsScreen(
     onInAppMiniPlayerChange: (Boolean) -> Unit,
     onPreferredQualityChange: (String) -> Unit,
     onKeepScreenAwakeChange: (Boolean) -> Unit,
+    onJoinReminderChange: (Int) -> Unit,
     onAutoCheckChange: (Boolean) -> Unit,
     onCheckIntervalChange: (Int) -> Unit,
     onUpdateRemindersChange: (Boolean) -> Unit,
@@ -153,6 +154,22 @@ fun SettingsScreen(
                 checked = prefs.keepScreenAwake,
                 onCheckedChange = onKeepScreenAwakeChange,
             )
+            SettingsSegmentedRow(
+                title = "Join live stream reminder",
+                subtitle = "Nudge me to join the stream in the official app while watching",
+            ) {
+                Segmented(
+                    options = listOf(
+                        5 to "5 min",
+                        10 to "10 min",
+                        20 to "20 min",
+                        30 to "30 min",
+                        0 to "Off",
+                    ),
+                    selected = prefs.joinReminderMinutes,
+                    onSelect = onJoinReminderChange,
+                )
+            }
         }
 
         // ---- Live updates ----

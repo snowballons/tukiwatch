@@ -41,6 +41,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +61,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,6 +95,7 @@ import com.snowballons.tukiwatch.ui.TukiIcons
 import com.snowballons.tukiwatch.ui.state.StreamController
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
@@ -125,6 +128,10 @@ fun FullPlayerScreen(
     modifier: Modifier = Modifier,
     backgroundPlayback: Boolean = false,
     keepScreenAwake: Boolean = true,
+    /** Minutes of watching before the join-the-live-stream nudge; 0 = off. */
+    joinReminderMinutes: Int = 10,
+    /** "Don't remind me again" — the host persists 0 for [joinReminderMinutes]. */
+    onDisableJoinReminder: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val controller = vm.controller
@@ -268,6 +275,31 @@ fun FullPlayerScreen(
     val platform = streamMetadata?.platform ?: StreamUtils.detectPlatform(controller.url)
     val platformColor = PlatformColors.platformColor(platform)
     val palette = LocalTukiPalette.current
+
+    // ---- Join-the-live-stream reminder ------------------------------------
+    // Watching here is a preview; chat, raids and the rest of the live
+    // experience live in the platform's own app. Count watch time only while
+    // the stream is actually playing on the open player (not in the mini card,
+    // not in PiP, not background audio) and nudge at most once per stream.
+    val reminderIntervalMinutes = joinReminderMinutes.takeIf { it > 0 }
+    var watchedSeconds by rememberSaveable(controller.url) { mutableStateOf(0) }
+    var reminderSeen by rememberSaveable(controller.url) { mutableStateOf(false) }
+    var showJoinReminder by rememberSaveable(controller.url) { mutableStateOf(false) }
+
+    LaunchedEffect(reminderIntervalMinutes, minimized, isInPip, controller.url) {
+        val minutes = reminderIntervalMinutes ?: return@LaunchedEffect
+        if (minimized || isInPip || reminderSeen) return@LaunchedEffect
+        val targetSeconds = minutes * 60
+        while (watchedSeconds < targetSeconds) {
+            delay(1_000)
+            // RESUMED covers background playback: audio that keeps going while
+            // the app is behind another one must not earn the nudge.
+            val onScreen = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            if (vm.player.isPlaying && onScreen) watchedSeconds += 1
+        }
+        reminderSeen = true
+        showJoinReminder = true
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -566,6 +598,49 @@ fun FullPlayerScreen(
                 onOpenQuality = { showQualitySheet = true },
             )
         }
+    }
+
+    // Join-the-live-stream nudge: raised after the configured watch time and
+    // never repeated for the same stream in this session.
+    if (showJoinReminder) {
+        AlertDialog(
+            onDismissRequest = { showJoinReminder = false },
+            title = { Text("Join the live stream?") },
+            text = {
+                Column {
+                    Text(
+                        text = "You've been watching $streamerName for a while. " +
+                            "Open the official app to join chat and take part while the stream is live."
+                    )
+                    TextButton(
+                        onClick = {
+                            showJoinReminder = false
+                            onDisableJoinReminder()
+                        },
+                    ) {
+                        Text(
+                            text = "Don't remind me again",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showJoinReminder = false
+                        PlatformLauncher.openInOfficialApp(context, platform, controller.url)
+                    },
+                ) {
+                    Text("Join live")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showJoinReminder = false }) {
+                    Text("Later")
+                }
+            },
+        )
     }
 
     // Quality Picker Bottom-Sheet Modal

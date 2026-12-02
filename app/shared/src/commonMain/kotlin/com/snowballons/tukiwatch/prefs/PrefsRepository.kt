@@ -30,6 +30,11 @@ data class Prefs(
     val preferredQuality: String = QUALITY_AUTO,
     /** Hold the display awake while a stream is playing. */
     val keepScreenAwake: Boolean = true,
+    /**
+     * Minutes of watching before the player nudges the user to join the live
+     * stream in the official app; 0 turns the reminder off.
+     */
+    val joinReminderMinutes: Int = 10,
 
     // Live updates
     val autoCheckFavorites: Boolean = true,
@@ -71,6 +76,7 @@ data class Prefs(
         const val LAYOUT_COMPACT = "compact"
         val QUALITY_OPTIONS = listOf("auto", "source", "1080", "720", "480")
         val CHECK_INTERVAL_OPTIONS = listOf(2, 5, 10, 0)
+        val JOIN_REMINDER_OPTIONS = listOf(5, 10, 20, 30, 0)
         val HOME_LAYOUT_OPTIONS = listOf(LAYOUT_CARDS, LAYOUT_GRID, LAYOUT_COMPACT)
     }
 }
@@ -101,6 +107,8 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             preferredQuality = entries[PREFERRED_QUALITY]
                 ?.takeIf { it in Prefs.QUALITY_OPTIONS } ?: Prefs.QUALITY_AUTO,
             keepScreenAwake = entries[KEEP_SCREEN_AWAKE] ?: true,
+            joinReminderMinutes = entries[JOIN_REMINDER_MINUTES]
+                ?.takeIf { it in Prefs.JOIN_REMINDER_OPTIONS } ?: 10,
             autoCheckFavorites = entries[AUTO_CHECK_FAVORITES] ?: true,
             checkIntervalMinutes = entries[CHECK_INTERVAL_MINUTES]
                 ?.takeIf { it in Prefs.CHECK_INTERVAL_OPTIONS } ?: 5,
@@ -143,6 +151,11 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setKeepScreenAwake(enabled: Boolean) =
         store.edit { it[KEEP_SCREEN_AWAKE] = enabled }
+
+    suspend fun setJoinReminderMinutes(minutes: Int) = store.edit {
+        it[JOIN_REMINDER_MINUTES] =
+            if (minutes in Prefs.JOIN_REMINDER_OPTIONS) minutes else 10
+    }
 
     suspend fun setAutoCheckFavorites(enabled: Boolean) =
         store.edit { it[AUTO_CHECK_FAVORITES] = enabled }
@@ -197,6 +210,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         val IN_APP_MINI_PLAYER = booleanPreferencesKey("in_app_mini_player")
         val PREFERRED_QUALITY = stringPreferencesKey("preferred_quality")
         val KEEP_SCREEN_AWAKE = booleanPreferencesKey("keep_screen_awake")
+        val JOIN_REMINDER_MINUTES = intPreferencesKey("join_reminder_minutes")
         val AUTO_CHECK_FAVORITES = booleanPreferencesKey("auto_check_favorites")
         val CHECK_INTERVAL_MINUTES = intPreferencesKey("check_interval_minutes")
         val UPDATE_REMINDERS = booleanPreferencesKey("update_reminders")

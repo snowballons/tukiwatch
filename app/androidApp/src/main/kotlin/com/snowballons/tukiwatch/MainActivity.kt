@@ -665,6 +665,9 @@ fun AppContent(
                                     onKeepScreenAwakeChange = { on ->
                                         scope.launch { app.prefs.setKeepScreenAwake(on) }
                                     },
+                                    onJoinReminderChange = { minutes ->
+                                        scope.launch { app.prefs.setJoinReminderMinutes(minutes) }
+                                    },
                                     onAutoCheckChange = { on ->
                                         scope.launch { app.prefs.setAutoCheckFavorites(on) }
                                     },
@@ -752,6 +755,10 @@ fun AppContent(
                 vm = streamVm,
                 backgroundPlayback = prefs.backgroundPlayback,
                 keepScreenAwake = prefs.keepScreenAwake,
+                joinReminderMinutes = prefs.joinReminderMinutes,
+                onDisableJoinReminder = {
+                    scope.launch { app.prefs.setJoinReminderMinutes(0) }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
