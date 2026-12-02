@@ -1,0 +1,6 @@
+- Join-live reminder: after 5, 10, 20 or 30 minutes of watching, the player offers to open the stream in the platform's own app; turn it off from Settings or straight from the prompt
+- The refresh action on Home and My List is now an icon, with a spinner in its place while a check runs
+- Compact search fields on Home, My List and Add Stream
+- Smaller platform filter chips on Home and My List
+- The player hides Save once the stream is already in My List
+- Fixed the refresh icon drawing as a thin sliver

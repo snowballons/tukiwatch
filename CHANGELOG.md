@@ -132,6 +132,42 @@ FastAPI backend; their paths are historical.
   keystore; debug installs require uninstalling the Expo app first.
 
 
+## [1.2.3] - 2026-12-02
+
+### Added
+
+- **Join-live reminder.** The player is a preview — chat and the rest of the live
+  experience only exist in the platform's own app — so after a while it now offers
+  to hand over. Settings → Playback → Join live stream reminder sets the interval
+  (5, 10, 20 or 30 minutes, or Off; default 10). Watch time counts only while the
+  stream is playing on the open player, not the mini card, picture-in-picture or
+  background audio, and the prompt appears once per stream. "Join live" opens the
+  platform's own app; the prompt can also switch the reminder off.
+
+### Changed
+
+- **Refresh is an icon.** The Home and My List headers use a single glyph instead
+  of the word, tinted like the layout toggle beside it; the loading spinner takes
+  the same slot so nothing shifts while a check runs.
+- **The player drops Save once the stream is saved.** A "★ Saved" button could only
+  repeat what the header star already shows, so the action row now holds just
+  "Open in official app"; the header star remains the un-save path.
+- **Compact search fields.** Home, My List and Add Stream use a shared 42 dp field
+  in place of Material's 56 dp `OutlinedTextField` and its untrimmable internal
+  padding, keeping the placeholder, search IME action and clear button. Add
+  Stream's identifier input uses the same field with its label as a caption above.
+- **Smaller platform filter chips.** A shared 30 dp chip with a 12 sp label and
+  tighter row spacing replaces the repeated Material3 `FilterChip` block on Home
+  and My List, reclaiming vertical space while keeping checkbox semantics for
+  TalkBack.
+
+### Fixed
+
+- The new refresh icon drew as a thin sliver: its filled ring was built from an
+  outer and an inner outline in one path, so the nonzero fill rule cancelled the
+  band. The ring is now two concentric circles under the even-odd rule with the
+  arrow head as its own path.
+
 ## [1.2.2] - 2026-11-29
 
 ### Added
@@ -426,7 +462,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/snowballons/tukiwatch/compare/v1.2.0...v1.2.2
 [1.2.0]: https://github.com/snowballons/tukiwatch/compare/v1.1.8...v1.2.0
 [1.1.8]: https://github.com/snowballons/tukiwatch/compare/v1.1.4...v1.1.8
