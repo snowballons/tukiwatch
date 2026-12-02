@@ -31,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -199,27 +198,11 @@ fun HomeScreen(
             }
         }
 
-        OutlinedTextField(
+        TukiSearchField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search live streams…") },
-            trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
-                        Icon(
-                            imageVector = TukiIcons.Close,
-                            contentDescription = "Clear search",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            placeholder = "Search live streams…",
+            modifier = Modifier.padding(vertical = 4.dp),
         )
 
         if (platforms.size > 2) {

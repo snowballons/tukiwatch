@@ -32,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -199,28 +198,23 @@ fun AddScreen(
             }
         }
 
-        // Input field with Clear (X) icon
-        OutlinedTextField(
-            value = inputIdentifier,
-            onValueChange = { inputIdentifier = it },
-            placeholder = { Text(selectedPreset.placeholder) },
-            label = { Text(if (selectedPreset.key == "custom") "Stream URL" else "${selectedPreset.name} Channel / Identifier") },
-            trailingIcon = {
-                if (inputIdentifier.isNotEmpty()) {
-                    IconButton(onClick = { inputIdentifier = "" }) {
-                        Icon(
-                            imageVector = TukiIcons.Close,
-                            contentDescription = "Clear input",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-        )
+        // Compact input field with Clear (X) icon. The caption replaces the
+        // floating label: M3's labelled box is 56 dp before it even holds text.
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = if (selectedPreset.key == "custom") "Stream URL"
+                else "${selectedPreset.name} Channel / Identifier",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TukiCompactField(
+                value = inputIdentifier,
+                onValueChange = { inputIdentifier = it },
+                placeholder = selectedPreset.placeholder,
+                clearContentDescription = "Clear input",
+            )
+        }
 
         // URL Target preview card
         if (resolvedUrl.isNotEmpty() && selectedPreset.key != "custom") {
@@ -391,25 +385,10 @@ fun PlatformPickerModal(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Search field inside modal
-                OutlinedTextField(
+                TukiSearchField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Filter platforms…") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(
-                                    imageVector = TukiIcons.Close,
-                                    contentDescription = "Clear search",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
+                    placeholder = "Filter platforms…",
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
