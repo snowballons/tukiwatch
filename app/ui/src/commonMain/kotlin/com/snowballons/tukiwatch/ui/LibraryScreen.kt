@@ -124,7 +124,9 @@ fun LibraryScreen(
                 )
             }
 
-            TextButton(
+            // Icon-only refresh, matching Home: one glyph instead of a word,
+            // with the spinner taking the same slot while a check is running.
+            IconButton(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onRefresh()
@@ -133,13 +135,15 @@ fun LibraryScreen(
             ) {
                 if (loading) {
                     CircularProgressIndicator(
-                        modifier = Modifier
-                            .height(18.dp)
-                            .width(18.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 } else {
-                    Text("Refresh")
+                    Icon(
+                        imageVector = TukiIcons.Refresh,
+                        contentDescription = "Refresh My List",
+                    )
                 }
             }
         }
