@@ -143,7 +143,12 @@ fun CustomSplashScreen(
         // ---- exit ---------------------------------------------------------
         val exitT = ((t - exitStartMs) / ExitDurationMs).coerceIn(0f, 1f)
         val exitEase = cubicBezier(0.5f, 0f, 0.75f, 0f, exitT)
-        val backdropAlpha = 1f - exitEase
+        // Keep the backdrop opaque while the stage zooms away, then reveal the
+        // app over the last 45% (the reference fades its "app" layer in late).
+        val backdropAlpha = 1f - easeOut(
+            ((t - (exitStartMs + ExitDurationMs * 0.55f)) / (ExitDurationMs * 0.45f))
+                .coerceIn(0f, 1f),
+        )
 
         // ---- logo fall ----------------------------------------------------
         val fallT = ((t - 200f) / 1250f).coerceIn(0f, 1f)
