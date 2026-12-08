@@ -12,11 +12,21 @@
 
 [Releases](https://github.com/snowballons/tukiwatch/releases) · [Website](https://tukiwatch.snowballons.com/) · [Contributing](CONTRIBUTING.md)
 
-[![Get it on Obtainium](assets/obtainium.png)](obtainium://app/%7B%22id%22%3A%22com.tukiwatch.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsnowballons%2Ftukiwatch%22%2C%22author%22%3A%22snowballons%22%2C%22name%22%3A%22TukiWatch%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EandroidApp-release%5C%5C%5C%5C.apk%24%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D)
 
 </div>
 
 ---
+
+### Download
+
+<p>
+  <a href="https://github.com/snowballons/tukiwatch/releases">
+    <img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png" height="80" alt="Get it on GitHub" />
+  </a>
+  <a href="obtainium://app/%7B%22id%22%3A%22com.tukiwatch.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsnowballons%2Ftukiwatch%22%2C%22author%22%3A%22snowballons%22%2C%22name%22%3A%22TukiWatch%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EandroidApp-release%5C%5C%5C%5C.apk%24%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D">
+    <img src="assets/obtainium.png" height="80" alt="Get it on Obtainium" />
+  </a>
+</p>
 
 ## About
 
@@ -70,20 +80,6 @@ powers a desktop harness used for development.
 
 ---
 
-## Tech stack
-
-| Area | Technology |
-|---|---|
-| App | Kotlin 2.4.20 · Compose Multiplatform 1.12.1 · Material 3 |
-| Android | AGP 9.1.1 · Gradle 9.5.1 · JDK 21 toolchain · minSdk 26 / targetSdk 37 |
-| Engine | Chaquopy 17.0.0 · Python 3.11 · Streamlink 8.6.2 |
-| Playback | AndroidX Media3 / ExoPlayer 1.11.1 |
-| Data | SQLDelight 2.4.1 · DataStore 1.3.0 · kotlinx.serialization |
-| Build | Gradle wrapper in [`app/`](app/) |
-| CI | GitHub Actions: Kotlin tests, desktop harness tests, debug APK, Python engine parity |
-| Release | GitHub Actions, manual APK workflow |
-
----
 
 ## Architecture
 
