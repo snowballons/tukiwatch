@@ -1,5 +1,6 @@
 package com.snowballons.tukiwatch
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
@@ -82,7 +83,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -262,6 +262,9 @@ class MainActivity : ComponentActivity() {
             val palette = tukiPaletteFor(prefs.themeId, isSystemInDarkTheme())
 
             var showSplash by rememberSaveable { mutableStateOf(true) }
+            // Honour the system "remove animations" accessibility setting: the
+            // splash then renders its settled frame instead of choreographing.
+            val reduceMotion = remember { !ValueAnimator.areAnimatorsEnabled() }
             val systemBarsDark = palette.dark
 
             // Edge-to-edge: bars are transparent; only icon appearance tracks the
@@ -282,9 +285,13 @@ class MainActivity : ComponentActivity() {
                                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                         }
                     }
+                    // The splash is always a dark brand surface, so keep the
+                    // system icons light while it is on screen regardless of
+                    // the user's palette.
+                    val lightSystemIcons = !showSplash && !systemBarsDark
                     WindowCompat.getInsetsController(window, view).apply {
-                        isAppearanceLightStatusBars = !systemBarsDark
-                        isAppearanceLightNavigationBars = !systemBarsDark
+                        isAppearanceLightStatusBars = lightSystemIcons
+                        isAppearanceLightNavigationBars = lightSystemIcons
                     }
                 }
             }
@@ -307,10 +314,10 @@ class MainActivity : ComponentActivity() {
 
                     if (showSplash) {
                         CustomSplashScreen(
-                            logo = painterResource(R.drawable.tukiwatch_logo),
                             onFinish = { showSplash = false },
-                            minDisplayTimeMs = 2500L,
-                            modifier = Modifier.fillMaxSize()
+                            durationMs = 4000L,
+                            reduceMotion = reduceMotion,
+                            modifier = Modifier.fillMaxSize(),
                         )
                     }
                 }
