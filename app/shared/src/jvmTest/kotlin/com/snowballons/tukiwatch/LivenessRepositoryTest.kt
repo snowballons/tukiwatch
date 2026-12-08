@@ -371,4 +371,34 @@ class LivenessRepositoryTest {
         assertEquals(listOf("https://twitch.tv/fav1", "https://twitch.tv/fav2"), requestedBatches[0])
         assertEquals(listOf("https://twitch.tv/fav3", "https://twitch.tv/fav4"), requestedBatches[1])
     }
+
+    @Test
+    fun defaultBatchSizeResolvesFiveAtATime() = runBlocking {
+        val requestedBatches = mutableListOf<List<String>>()
+        val bulkSource = object : LivenessSource {
+            override suspend fun status(url: String): StreamStatus =
+                StreamStatus(url = url, status = STATUS_ONLINE)
+
+            override suspend fun statusBulk(urls: List<String>): List<StreamStatus> {
+                requestedBatches.add(urls)
+                return urls.map { StreamStatus(url = it, status = STATUS_ONLINE) }
+            }
+        }
+
+        val favorites = FavoritesRepository(createFavoritesDriver(), dbDispatcher)
+        (1..5).forEach { favorites.addFavorite("Fav$it", "https://twitch.tv/fav$it") }
+
+        // No explicit batchSize: this pins the default the engine is tuned for.
+        val liveness = LivenessRepository(
+            favorites = favorites,
+            source = bulkSource,
+            nowMs = { 2000L },
+            dispatcher = dbDispatcher,
+        )
+
+        liveness.refresh()
+        assertEquals(5, liveness.streams.value.size)
+        assertEquals(1, requestedBatches.size, "five favourites should fill one bulk batch")
+        assertEquals(5, requestedBatches.single().size)
+    }
 }

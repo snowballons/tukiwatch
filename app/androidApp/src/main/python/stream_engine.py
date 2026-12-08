@@ -14,6 +14,7 @@ import json
 import logging
 import re
 import sys
+import threading
 import time
 from typing import Any
 from urllib.parse import urlparse
@@ -35,6 +36,13 @@ logging.getLogger("streamlink.plugins").setLevel(logging.CRITICAL)
 logging.getLogger("streamlink").setLevel(logging.ERROR)
 
 ALIASES = {'best', 'worst', 'best-unfiltered', 'worst-unfiltered'}
+
+# Ceiling for bulk resolving. Each worker holds a socket for one Streamlink
+# check, so this is bounded by the phone's radio and by how many simultaneous
+# requests the unofficial per-platform endpoints tolerate. Keep it in step with
+# LivenessRepository.batchSize / StreamlinkLivenessSource.maxWorkers on the
+# Kotlin side: the smaller of the two decides the real concurrency.
+MAX_BULK_WORKERS = 5
 
 # Codec alignment (§1.3 of plan): widen to core's h264,h265,av1. Keep low-latency off.
 FAST_DEFAULTS = {
@@ -433,6 +441,10 @@ def normalize_stream_metadata(
 
 _SESSION = None
 _SESSION_OPTS_KEY = None
+# Bulk checks resolve on worker threads that all share _SESSION. requests'
+# session is not documented as thread-safe, so at least the create-or-replace
+# of the shared instance is serialised.
+_SESSION_LOCK = threading.Lock()
 
 
 def version() -> str:
@@ -450,23 +462,24 @@ def get_session(options_dict=None):
     global _SESSION, _SESSION_OPTS_KEY
     options_dict = options_dict or {}
     key = json.dumps(options_dict, sort_keys=True, default=str)
-    if _SESSION is not None and key == _SESSION_OPTS_KEY:
-        return _SESSION, True
-    session = Streamlink()
-    session.http.headers["User-Agent"] = (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/128.0.0.0 Safari/537.36"
-    )
-    skipped = []
-    for k, v in FAST_DEFAULTS.items():
-        _safe_set(session, k, v, skipped)
-    for k, v in options_dict.items():
-        _safe_set(session, k, v, skipped)
-    _SESSION = session
-    _SESSION_OPTS_KEY = key
-    get_session.last_skipped = skipped
-    return session, False
+    with _SESSION_LOCK:
+        if _SESSION is not None and key == _SESSION_OPTS_KEY:
+            return _SESSION, True
+        session = Streamlink()
+        session.http.headers["User-Agent"] = (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/128.0.0.0 Safari/537.36"
+        )
+        skipped = []
+        for k, v in FAST_DEFAULTS.items():
+            _safe_set(session, k, v, skipped)
+        for k, v in options_dict.items():
+            _safe_set(session, k, v, skipped)
+        _SESSION = session
+        _SESSION_OPTS_KEY = key
+        get_session.last_skipped = skipped
+        return session, False
 
 
 def warmup(url=None) -> str:
@@ -806,7 +819,11 @@ def check_status(url: str, options_json: str = '{}') -> str:
         })
 
 
-def check_status_bulk(urls_json: str, options_json: str = '{}', max_workers: int = 3) -> str:
+def check_status_bulk(
+    urls_json: str,
+    options_json: str = '{}',
+    max_workers: int = MAX_BULK_WORKERS,
+) -> str:
     """Bulk liveness check resolving multiple streams concurrently.
 
     Runs checks in parallel using ThreadPoolExecutor. Streamlink's network requests
@@ -824,8 +841,8 @@ def check_status_bulk(urls_json: str, options_json: str = '{}', max_workers: int
     try:
         workers_count = int(max_workers)
     except Exception:
-        workers_count = 3
-    workers = min(max(1, len(urls)), min(max(1, workers_count), 4))
+        workers_count = MAX_BULK_WORKERS
+    workers = min(max(1, len(urls)), min(max(1, workers_count), MAX_BULK_WORKERS))
 
     def _worker(u: str) -> dict[str, Any]:
         try:
@@ -850,7 +867,7 @@ def resolve_details_bulk(
     urls_json: str,
     options_json: str = '{}',
     wanted: str = 'all',
-    max_workers: int = 3,
+    max_workers: int = MAX_BULK_WORKERS,
 ) -> str:
     """Bulk full stream resolution resolving multiple streams concurrently."""
     try:
@@ -864,8 +881,8 @@ def resolve_details_bulk(
     try:
         workers_count = int(max_workers)
     except Exception:
-        workers_count = 3
-    workers = min(max(1, len(urls)), min(max(1, workers_count), 4))
+        workers_count = MAX_BULK_WORKERS
+    workers = min(max(1, len(urls)), min(max(1, workers_count), MAX_BULK_WORKERS))
 
     def _worker(u: str) -> dict[str, Any]:
         try:

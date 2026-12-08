@@ -74,7 +74,9 @@ fun interface LivenessSource {
  */
 class StreamlinkLivenessSource(
     private val engine: StreamEngine,
-    private val maxWorkers: Int = 3,
+    // Must stay in step with LivenessRepository.batchSize and the engine's own
+    // MAX_BULK_WORKERS ceiling; the smallest of the three wins.
+    private val maxWorkers: Int = 5,
 ) : LivenessSource {
     override suspend fun status(url: String): StreamStatus = engine.checkStatus(url)
     override suspend fun statusBulk(urls: List<String>): List<StreamStatus> =
@@ -88,9 +90,9 @@ interface DeviceConnectivity {
 
 /**
  * Liveness redesign (plan §3): the server did O(N) Streamlink resolves per tick
- * against a shared cache; on a phone each one is radio + battery. Checks run
- * sequentially — the serialization IS the stagger, so no artificial gap is added
- * on top of a 1–5s check — and only while foregrounded.
+ * against a shared cache; on a phone each one is radio + battery. Checks run in
+ * small concurrent batches with no artificial gap on top of a 1–5s check, and
+ * only while foregrounded.
  *
  * `bypass_cache` from StreamContext is gone with the server cache; there is no
  * shared TTL to bypass on-device.
@@ -102,7 +104,7 @@ class LivenessRepository(
     private val connectivity: DeviceConnectivity? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val cache: LivenessCache? = null,
-    private val batchSize: Int = 3,
+    private val batchSize: Int = 5,
 ) {
     private val _streams = MutableStateFlow<List<LiveStream>>(emptyList())
     val streams: StateFlow<List<LiveStream>> = _streams.asStateFlow()
@@ -174,7 +176,7 @@ class LivenessRepository(
         val rows = ArrayList<LiveStream>(favs.size)
         var sawNetworkFailure = false
 
-        // Bulk batching: resolve in concurrent batches (default 3 streams at a time)
+        // Bulk batching: resolve in concurrent batches (default 5 streams at a time)
         for (batch in favs.chunked(batchSize)) {
             val urls = batch.map { it.originalUrl }
             val statuses = try {

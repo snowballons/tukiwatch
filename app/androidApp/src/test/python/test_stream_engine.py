@@ -3,6 +3,7 @@
 import json
 import subprocess
 import sys
+import threading
 
 from streamlink.exceptions import NoStreamsError
 
@@ -425,6 +426,27 @@ class TestBulkResolving:
         results = json.loads(raw)
         assert len(results) == 3
         assert [r["url"] for r in results] == urls
+
+    def test_check_status_bulk_runs_five_at_a_time(self, monkeypatch):
+        # Five in flight is the engine's ceiling. The barrier only releases once
+        # every worker is inside check_status, so a lower clamp deadlocks until
+        # the timeout and records the URLs as broken.
+        barrier = threading.Barrier(5, timeout=10)
+        broken = []
+
+        def fake_check_status(url, options_json=None):
+            try:
+                barrier.wait()
+            except threading.BrokenBarrierError:
+                broken.append(url)
+            return json.dumps({"url": url, "status": "offline"})
+
+        monkeypatch.setattr(stream_engine, "check_status", fake_check_status)
+        urls = ["https://example.com/%d" % i for i in range(5)]
+        # Asking for more than the ceiling must still run the full batch.
+        raw = stream_engine.check_status_bulk(json.dumps(urls), "{}", max_workers=9)
+        assert broken == []
+        assert [r["url"] for r in json.loads(raw)] == urls
 
     def test_resolve_details_bulk_executes_concurrently(self, monkeypatch):
         def fake_resolve_details(url, options_json=None, quality=None):

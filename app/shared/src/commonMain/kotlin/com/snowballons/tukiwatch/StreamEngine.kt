@@ -102,7 +102,7 @@ interface StreamEngine {
     suspend fun checkStatusBulk(
         urls: List<String>,
         optionsJson: String = "{}",
-        maxWorkers: Int = 3,
+        maxWorkers: Int = 5,
     ): List<StreamStatus> = urls.map { checkStatus(it, optionsJson) }
 
     /** Pre-build session off the critical path. Returns true when ready. */
