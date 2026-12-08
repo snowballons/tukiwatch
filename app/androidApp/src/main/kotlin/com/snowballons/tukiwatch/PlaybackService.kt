@@ -31,6 +31,7 @@ class PlaybackService : Service() {
         const val ACTION_PAUSE = "com.snowballons.tukiwatch.action.PAUSE_PLAYBACK"
         const val ACTION_PLAY = "com.snowballons.tukiwatch.action.PLAY_PLAYBACK"
         const val ACTION_STOP = "com.snowballons.tukiwatch.action.STOP_PLAYBACK"
+        const val ACTION_SUSPEND = "com.snowballons.tukiwatch.action.SUSPEND_PLAYBACK"
 
         const val EXTRA_STREAMER_NAME = "extra_streamer_name"
         const val EXTRA_STREAM_TITLE = "extra_stream_title"
@@ -47,6 +48,19 @@ class PlaybackService : Service() {
         fun stop(context: Context) {
             val intent = Intent(context, PlaybackService::class.java).apply {
                 action = ACTION_STOP
+            }
+            context.startService(intent)
+        }
+
+        /**
+         * Pauses playback and drops the foreground notification, keeping the
+         * player's media items. Used when the user deliberately leaves for the
+         * platform's own app: the stream must go quiet there without throwing
+         * away the resolved stream for the return trip.
+         */
+        fun suspendPlayback(context: Context) {
+            val intent = Intent(context, PlaybackService::class.java).apply {
+                action = ACTION_SUSPEND
             }
             context.startService(intent)
         }
@@ -108,6 +122,12 @@ class PlaybackService : Service() {
             ACTION_STOP -> {
                 app?.activePlayer?.let { player ->
                     player.stop()
+                }
+                stopForegroundService()
+            }
+            ACTION_SUSPEND -> {
+                app?.activePlayer?.let { player ->
+                    player.playWhenReady = false
                 }
                 stopForegroundService()
             }

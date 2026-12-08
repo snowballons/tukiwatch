@@ -37,9 +37,12 @@ object PlatformLauncher {
 
     /**
      * Opens stream in the official native app if installed, falling back to browser.
+     *
+     * @return true when an activity was launched, false when nothing could be
+     * opened (the caller may have paused its own playback for the handoff).
      */
-    fun openInOfficialApp(context: Context, platform: String?, originalUrl: String) {
-        if (originalUrl.isBlank()) return
+    fun openInOfficialApp(context: Context, platform: String?, originalUrl: String): Boolean {
+        if (originalUrl.isBlank()) return false
 
         val nativeSchemeUrl = constructNativeUrl(platform, originalUrl)
         if (nativeSchemeUrl != null) {
@@ -48,7 +51,7 @@ object PlatformLauncher {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 context.startActivity(nativeIntent)
-                return
+                return true
             } catch (_: ActivityNotFoundException) {
                 // Official app not installed; fall through to browser intent
             } catch (_: Exception) {
@@ -62,8 +65,10 @@ object PlatformLauncher {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(webIntent)
+            return true
         } catch (_: Exception) {
             // Cannot launch browser
+            return false
         }
     }
 }

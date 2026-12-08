@@ -137,6 +137,11 @@ fun FullPlayerScreen(
     val controller = vm.controller
     var showQualitySheet by remember { mutableStateOf(false) }
 
+    // True while the stream is being handed to the platform's own app. The
+    // pause that follows that launch must not be read as the user backgrounding
+    // us, or background playback would keep playing over the official stream.
+    var handingOff by remember { mutableStateOf(false) }
+
     // Keep the screen on while the player is active — unless the user opted out
     // or collapsed to the mini card (the phone may sleep behind it).
     val view = LocalView.current
@@ -239,18 +244,23 @@ fun FullPlayerScreen(
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
                     val inPip = isInPip || activity?.isInPictureInPictureMode == true
-                    if (backgroundPlayback) {
-                        if (vm.player.playWhenReady) {
-                            PlaybackService.start(context, streamerName, streamMetadata?.title)
+                    // A handoff already paused the stream and tore down the
+                    // foreground service, so this pause needs no background work.
+                    if (!handingOff) {
+                        if (backgroundPlayback) {
+                            if (vm.player.playWhenReady) {
+                                PlaybackService.start(context, streamerName, streamMetadata?.title)
+                            }
+                        } else if (!inPip) {
+                            vm.onPauseBackground()
                         }
-                    } else if (!inPip) {
-                        vm.onPauseBackground()
                     }
                     playerView?.onPause()
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     playerView?.onResume()
                     vm.onResumeForeground()
+                    handingOff = false
                 }
                 else -> {}
             }
@@ -275,6 +285,25 @@ fun FullPlayerScreen(
     val platform = streamMetadata?.platform ?: StreamUtils.detectPlatform(controller.url)
     val platformColor = PlatformColors.platformColor(platform)
     val palette = LocalTukiPalette.current
+
+    /**
+     * Hands the stream to the official app: pause without marking a background
+     * pause (so returning does not auto-resume under the official app's audio)
+     * and drop the foreground service if it is running. If nothing can handle
+     * the intent, undo the pause so the handoff fails cleanly.
+     */
+    fun openOfficialStream() {
+        handingOff = true
+        val wasPlaying = vm.player.playWhenReady
+        vm.player.pause()
+        if (backgroundPlayback) PlaybackService.suspendPlayback(context)
+        if (!PlatformLauncher.openInOfficialApp(context, platform, controller.url)) {
+            // Nothing opened, so undo the handoff instead of leaving the user
+            // on a silently paused player.
+            handingOff = false
+            if (wasPlaying) vm.player.play()
+        }
+    }
 
     // ---- Join-the-live-stream reminder ------------------------------------
     // Watching here is a preview; chat, raids and the rest of the live
@@ -526,6 +555,7 @@ fun FullPlayerScreen(
                 isFavorite = isFavorite,
                 onToggleFavorite = onToggleFavorite,
                 onOpenQuality = { showQualitySheet = true },
+                onOpenOfficialApp = { openOfficialStream() },
             )
         }
 
@@ -596,6 +626,7 @@ fun FullPlayerScreen(
                 isFavorite = isFavorite,
                 onToggleFavorite = onToggleFavorite,
                 onOpenQuality = { showQualitySheet = true },
+                onOpenOfficialApp = { openOfficialStream() },
             )
         }
     }
@@ -629,7 +660,7 @@ fun FullPlayerScreen(
                 TextButton(
                     onClick = {
                         showJoinReminder = false
-                        PlatformLauncher.openInOfficialApp(context, platform, controller.url)
+                        openOfficialStream()
                     },
                 ) {
                     Text("Join live")
@@ -864,9 +895,9 @@ private fun StreamInfoContent(
     isFavorite: Boolean?,
     onToggleFavorite: () -> Unit,
     onOpenQuality: () -> Unit,
+    onOpenOfficialApp: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
 
     Column(
         modifier = modifier,
@@ -998,13 +1029,7 @@ private fun StreamInfoContent(
 
             val targetPlatformName = platform?.replaceFirstChar { it.uppercase() } ?: "App"
             OutlinedButton(
-                onClick = {
-                    PlatformLauncher.openInOfficialApp(
-                        context = context,
-                        platform = platform,
-                        originalUrl = controller.url
-                    )
-                },
+                onClick = onOpenOfficialApp,
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(
                     contentColor = platformColor
