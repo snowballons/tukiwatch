@@ -115,14 +115,13 @@ fun SettingsScreen(
             SettingsSwitchRow(
                 title = "Background playback",
                 subtitle = "Keep the stream playing when you leave the app",
-                badge = "New",
                 checked = prefs.backgroundPlayback,
                 onCheckedChange = onBackgroundPlaybackChange,
                 divider = false,
             )
             SettingsSwitchRow(
                 title = "Auto picture-in-picture",
-                subtitle = "Float the player when you switch apps",
+                subtitle = "Keep the stream in a floating window when you leave the app",
                 checked = prefs.autoPip,
                 onCheckedChange = onAutoPipChange,
             )
@@ -334,20 +333,13 @@ fun SettingsScreen(
 
 @Composable
 private fun Header() {
-    Column(Modifier.padding(horizontal = 4.dp)) {
-        Text(
-            text = "Settings",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Text(
-            text = "TukiWatch · on-device, no account",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
-    }
+    Text(
+        text = "Settings",
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(horizontal = 4.dp),
+    )
 }
 
 @Composable
@@ -380,7 +372,6 @@ private fun SettingsGroup(
 private fun SettingsRow(
     title: String,
     subtitle: String? = null,
-    badge: String? = null,
     divider: Boolean = true,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null,
@@ -400,18 +391,12 @@ private fun SettingsRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    if (badge != null) {
-                        Spacer(Modifier.width(8.dp))
-                        BadgeChip(badge)
-                    }
-                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
@@ -430,7 +415,6 @@ private fun SettingsRow(
 private fun SettingsSwitchRow(
     title: String,
     subtitle: String? = null,
-    badge: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     divider: Boolean = true,
@@ -438,7 +422,6 @@ private fun SettingsSwitchRow(
     SettingsRow(
         title = title,
         subtitle = subtitle,
-        badge = badge,
         divider = divider,
         onClick = { onCheckedChange(!checked) },
     ) {
@@ -545,25 +528,6 @@ private fun <T> Segmented(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BadgeChip(text: String) {
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(primary.copy(alpha = 0.16f))
-            .border(1.dp, primary.copy(alpha = 0.34f), RoundedCornerShape(6.dp))
-            .padding(horizontal = 6.dp, vertical = 1.dp),
-    ) {
-        Text(
-            text = text.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = primary,
-        )
     }
 }
 
