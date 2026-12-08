@@ -132,6 +132,49 @@ FastAPI backend; their paths are historical.
   keystore; debug installs require uninstalling the Expo app first.
 
 
+## [1.2.4] - 2026-12-08
+
+### Added
+
+- **Four-page, swipable welcome tour.** The tour is a horizontal pager, so swiping
+  leads and Continue and the page dots follow it. A new third page covers quality
+  switching, background audio and picture-in-picture, the platform count in the
+  copy matches the 20 presets the Add screen offers, and every page scrolls on its
+  own so long copy survives short screens and large font scales. The dots are
+  tappable 24 dp targets announced as "Page N of 4" to TalkBack.
+- **Choreographed brand splash.** The plain fade is replaced by the full intro: a
+  falling, squashing mark, staggered letter rise, purple glow burst, cyan rim
+  light, masked shine sweep, pulsing loader dots and a 4-second zoom-blur exit.
+  The mark is drawn in Compose Canvas, so `:ui` stays free of Android APIs, and
+  the system "remove animations" setting is honoured.
+
+### Changed
+
+- **Live checks resolve five favourites at a time.** The engine's bulk check, the
+  Android bridge and the liveness repository all move from three to five together
+  — a mismatch between them silently capped the real width — and creation of the
+  shared Streamlink session is now locked, since five worker threads reach it.
+  On a large list this turns a 3+2 wave into a single wave per batch.
+- **Settings reads as one list.** The subtitle under the Settings title and the
+  "New" badge on Background playback are gone, and Auto picture-in-picture now
+  says what it does: it keeps the stream in a floating window when you leave the
+  app, on every version the app supports.
+- **Refresh reads as refresh.** The icon is one continuous band ending in a solid
+  arrow head instead of a ring with a separate head, which read as a loading
+  spinner at small sizes.
+
+### Fixed
+
+- **Opening the official app no longer plays over it.** "Join live" and "Open in
+  <platform>" launched the external app, which paused the activity; the lifecycle
+  observer read that pause as a backgrounding and started foreground playback on
+  top of the official stream. The handoff now pauses the player and suspends the
+  playback service first, and marks the pause so background audio is not re-armed
+  on the way out. A handoff that opens nothing resumes the stream rather than
+  leaving it silently paused.
+- The splash backdrop stays opaque until the stage exit finishes, removing the
+  double-exposed app fade at the end of the intro.
+
 ## [1.2.3] - 2026-12-02
 
 ### Added
@@ -462,7 +505,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.4...HEAD
+[1.2.4]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/snowballons/tukiwatch/compare/v1.2.0...v1.2.2
 [1.2.0]: https://github.com/snowballons/tukiwatch/compare/v1.1.8...v1.2.0

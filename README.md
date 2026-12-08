@@ -205,8 +205,8 @@ run them under `xvfb-run` or skip them. The Python test path is relative to
 ## Releasing
 
 The Android version is declared in
-[`app/gradle.properties`](app/gradle.properties) — currently `1.1.5`
-(`versionCode 13`) — and consumed by the Android and desktop builds.
+[`app/gradle.properties`](app/gradle.properties) — currently `1.2.4`
+(`versionCode 19`) — and consumed by the Android and desktop builds.
 
 Releases are built manually with
 [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml):

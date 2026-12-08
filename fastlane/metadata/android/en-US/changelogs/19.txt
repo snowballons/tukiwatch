@@ -1,0 +1,5 @@
+- Welcome tour is now four swipable pages with tappable dots, plus one on quality, background audio and picture-in-picture
+- Animated brand splash: the mark falls in, letters rise, a glow sweeps, then the stage zooms away
+- Background playback stops when you open the stream in the platform's app, so the two no longer overlap
+- Live checks resolve five favourites at a time instead of three, so My List refreshes sooner
+- Tighter Settings header and a clearer picture-in-picture description
