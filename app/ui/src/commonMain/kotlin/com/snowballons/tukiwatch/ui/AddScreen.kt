@@ -173,7 +173,8 @@ fun AddScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(16.dp)
+            .padding(bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Title Header
