@@ -20,7 +20,7 @@ data class Prefs(
     /** Keep the stream playing when the app is backgrounded (best-effort). */
     val backgroundPlayback: Boolean = false,
     /** Enter picture-in-picture automatically when leaving the player. */
-    val autoPip: Boolean = true,
+    val autoPip: Boolean = false,
     /**
      * Collapse the player into an in-app mini bar on Back instead of stopping
      * playback. System PiP is unchanged and still used when leaving the app.
@@ -102,7 +102,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
                 },
             onboardingCompleted = entries[ONBOARDING_COMPLETED] ?: false,
             backgroundPlayback = entries[BACKGROUND_PLAYBACK] ?: false,
-            autoPip = entries[AUTO_PIP] ?: true,
+            autoPip = entries[AUTO_PIP] ?: false,
             inAppMiniPlayer = entries[IN_APP_MINI_PLAYER] ?: true,
             preferredQuality = entries[PREFERRED_QUALITY]
                 ?.takeIf { it in Prefs.QUALITY_OPTIONS } ?: Prefs.QUALITY_AUTO,

@@ -114,22 +114,26 @@ fun SettingsScreen(
         SettingsGroup("Playback") {
             SettingsSwitchRow(
                 title = "Background playback",
-                subtitle = "Keep the stream playing when you leave the app",
+                subtitle = "Keep audio playing after you leave the app when picture-in-picture is off",
                 checked = prefs.backgroundPlayback,
                 onCheckedChange = onBackgroundPlaybackChange,
                 divider = false,
             )
             SettingsSwitchRow(
                 title = "Auto picture-in-picture",
-                subtitle = "Keep the stream in a floating window when you leave the app",
+                subtitle = "Use a floating system window when you switch apps",
                 checked = prefs.autoPip,
                 onCheckedChange = onAutoPipChange,
             )
             SettingsSwitchRow(
                 title = "In-app mini player",
-                subtitle = "Keep the stream playing in a floating card when you leave the player",
+                subtitle = "Show a small card inside TukiWatch when you leave the player",
                 checked = prefs.inAppMiniPlayer,
                 onCheckedChange = onInAppMiniPlayerChange,
+            )
+            SettingsNoteRow(
+                "Switching apps uses picture-in-picture first. If it is off, background " +
+                    "playback keeps audio going. Leaving the player inside TukiWatch uses the mini player.",
             )
             SettingsSegmentedRow(
                 title = "Preferred quality",
@@ -408,6 +412,22 @@ private fun SettingsRow(
             }
             trailing?.invoke()
         }
+    }
+}
+
+@Composable
+private fun SettingsNoteRow(text: String) {
+    Column {
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f),
+            modifier = Modifier.padding(start = 16.dp),
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
     }
 }
 

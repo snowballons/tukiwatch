@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         }
 
     /** Auto PiP preference; mirrored from settings by [AppContent]. */
-    var autoPipEnabled = true
+    var autoPipEnabled = false
         set(value) {
             if (field == value) return
             field = value
