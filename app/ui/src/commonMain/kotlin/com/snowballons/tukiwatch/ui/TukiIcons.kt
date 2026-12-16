@@ -526,4 +526,143 @@ object TukiIcons {
             close()
         }
     }.build()
+
+    /** Discover tab — browse the supported site catalog. */
+    val Compass: ImageVector = ImageVector.Builder(
+        name = "Compass",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(12f, 10.9f)
+            curveTo(11.39f, 10.9f, 10.9f, 11.39f, 10.9f, 12f)
+            curveTo(10.9f, 12.61f, 11.39f, 13.1f, 12f, 13.1f)
+            curveTo(12.61f, 13.1f, 13.1f, 12.61f, 13.1f, 12f)
+            curveTo(13.1f, 11.39f, 12.61f, 10.9f, 12f, 10.9f)
+            close()
+            moveTo(12f, 2f)
+            curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+            curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+            curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+            curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
+            close()
+            moveTo(14.19f, 14.19f)
+            lineTo(6f, 18f)
+            lineTo(9.81f, 9.81f)
+            lineTo(18f, 6f)
+            lineTo(14.19f, 14.19f)
+            close()
+        }
+    }.build()
+
+    /** Inline warning callout (browser/sign-in requirements). */
+    val Warning: ImageVector = ImageVector.Builder(
+        name = "Warning",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(1f, 21f)
+            horizontalLineTo(23f)
+            lineTo(12f, 2f)
+            lineTo(1f, 21f)
+            close()
+            moveTo(13f, 18f)
+            horizontalLineTo(11f)
+            verticalLineTo(16f)
+            horizontalLineTo(13f)
+            verticalLineTo(18f)
+            close()
+            moveTo(13f, 14f)
+            horizontalLineTo(11f)
+            verticalLineTo(10f)
+            horizontalLineTo(13f)
+            verticalLineTo(14f)
+            close()
+        }
+    }.build()
+
+    /** Region callout. */
+    val Globe: ImageVector = ImageVector.Builder(
+        name = "Globe",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(12f, 2f)
+            curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+            curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+            curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+            curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
+            close()
+            moveTo(11f, 19.93f)
+            curveTo(7.05f, 19.44f, 4f, 16.08f, 4f, 12f)
+            curveTo(4f, 11.38f, 4.08f, 10.79f, 4.21f, 10.21f)
+            lineTo(9f, 15f)
+            verticalLineTo(16f)
+            curveTo(9f, 17.1f, 9.9f, 18f, 11f, 18f)
+            verticalLineTo(19.93f)
+            close()
+            moveTo(17.9f, 17.39f)
+            curveTo(17.64f, 16.58f, 16.9f, 16f, 16f, 16f)
+            horizontalLineTo(15f)
+            verticalLineTo(13f)
+            curveTo(15f, 12.45f, 14.55f, 12f, 14f, 12f)
+            horizontalLineTo(8f)
+            verticalLineTo(10f)
+            horizontalLineTo(10f)
+            curveTo(10.55f, 10f, 11f, 9.55f, 11f, 9f)
+            verticalLineTo(7f)
+            horizontalLineTo(13f)
+            curveTo(14.1f, 7f, 15f, 6.1f, 15f, 5f)
+            verticalLineTo(4.59f)
+            curveTo(17.93f, 5.78f, 20f, 8.65f, 20f, 12f)
+            curveTo(20f, 14.08f, 19.2f, 15.97f, 17.9f, 17.39f)
+            close()
+        }
+    }.build()
+
+    /** Row affordance on Discover site rows. */
+    val ChevronRight: ImageVector = ImageVector.Builder(
+        name = "ChevronRight",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(10f, 6f)
+            lineTo(8.59f, 7.41f)
+            lineTo(13.17f, 12f)
+            lineTo(8.59f, 16.59f)
+            lineTo(10f, 18f)
+            lineTo(16f, 12f)
+            close()
+        }
+    }.build()
+
+    /** Quick-preset checkmark. */
+    val Check: ImageVector = ImageVector.Builder(
+        name = "Check",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(9f, 16.17f)
+            lineTo(4.83f, 12f)
+            lineTo(3.41f, 13.41f)
+            lineTo(9f, 19f)
+            lineTo(21f, 7f)
+            lineTo(19.59f, 5.59f)
+            close()
+        }
+    }.build()
 }

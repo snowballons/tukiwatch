@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snowballons.tukiwatch.EngineResult
+import com.snowballons.tukiwatch.catalog.SiteCatalog
+import com.snowballons.tukiwatch.catalog.SupportedSite
+import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 
 data class PlatformPreset(
@@ -80,6 +84,11 @@ val FULL_PRESET_PLATFORMS = listOf(
     PlatformPreset("custom", "Custom URL", "{identifier}", "https://example.com/live/stream.m3u8"),
 )
 
+private fun presetForSite(site: SupportedSite?): PlatformPreset? =
+    site?.curatedPreset?.let { key ->
+        FULL_PRESET_PLATFORMS.firstOrNull { it.key == key }
+    }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddScreen(
@@ -90,26 +99,43 @@ fun AddScreen(
     previewResult: EngineResult?,
     statusMessage: String?,
     isFavorite: (String) -> Boolean = { false },
+    initialSite: SupportedSite? = null,
+    onInitialSiteConsumed: () -> Unit = {},
+    onOpenDiscover: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var selectedPreset by remember { mutableStateOf(FULL_PRESET_PLATFORMS.first()) }
+    val startingPreset = presetForSite(initialSite)
+    var selectedPreset by remember { mutableStateOf(startingPreset ?: FULL_PRESET_PLATFORMS.first()) }
+    var urlOnlySite by remember { mutableStateOf(initialSite?.takeIf { startingPreset == null }) }
     var inputIdentifier by remember { mutableStateOf("") }
     var showPlatformPickerModal by remember { mutableStateOf(false) }
 
-    val resolvedUrl = remember(selectedPreset, inputIdentifier) {
-        val trimmed = inputIdentifier.trim()
-        if (trimmed.isEmpty()) ""
-        else if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            trimmed
-        } else if (selectedPreset.key == "youtube" && !trimmed.startsWith("@") && !trimmed.contains("/") && !trimmed.contains("?")) {
-            selectedPreset.urlTemplate.replace("{identifier}", "@$trimmed")
+    // Apply a site selected in Discover once. The host clears the pending id
+    // through onInitialSiteConsumed so later tab switches do not reapply it.
+    LaunchedEffect(initialSite?.id) {
+        val site = initialSite ?: return@LaunchedEffect
+        val preset = presetForSite(site)
+        if (preset != null) {
+            selectedPreset = preset
+            urlOnlySite = null
         } else {
-            selectedPreset.urlTemplate.replace("{identifier}", trimmed.removePrefix("@"))
+            urlOnlySite = site
         }
+        inputIdentifier = ""
+        onInitialSiteConsumed()
     }
 
-    val derivedStreamerName = remember(inputIdentifier, previewResult, resolvedUrl) {
-        previewResult?.author?.takeIf { it.isNotBlank() && it.lowercase() != "live" && it.lowercase() != "video" }
+    val urlSite = urlOnlySite
+    val addUrlState = remember(selectedPreset, urlSite, inputIdentifier) {
+        resolveAddUrlState(selectedPreset, urlSite, inputIdentifier)
+    }
+    val resolvedUrl = addUrlState.resolvedUrl
+    val activePreview = previewResult?.takeIf {
+        resolvedUrl.isNotBlank() && it.originalUrl == resolvedUrl
+    }
+
+    val derivedStreamerName = remember(inputIdentifier, activePreview?.author, resolvedUrl) {
+        activePreview?.author?.takeIf { it.isNotBlank() && it.lowercase() != "live" && it.lowercase() != "video" }
             ?: StreamUtils.deriveStreamerName(resolvedUrl)
     }
 
@@ -117,7 +143,26 @@ fun AddScreen(
         if (resolvedUrl.isBlank()) false else isFavorite(resolvedUrl)
     }
 
+    val contextSite = urlSite ?: SiteCatalog.siteForPresetKey(selectedPreset.key)
     val platformColor = PlatformColors.platformColor(selectedPreset.key)
+    val palette = LocalTukiPalette.current
+    val helperColor = when (addUrlState.helperTone) {
+        AddHelperTone.GOOD -> palette.live
+        AddHelperTone.ERROR -> MaterialTheme.colorScheme.error
+        AddHelperTone.WARN -> MaterialTheme.colorScheme.secondary
+        AddHelperTone.NEUTRAL, AddHelperTone.NONE -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    val inputCaption = when {
+        urlSite != null -> "${urlSite.name} page URL"
+        selectedPreset.key == "custom" -> "Stream URL"
+        else -> "${selectedPreset.name} Channel / Identifier"
+    }
+    val inputPlaceholder = if (urlSite != null) {
+        "Paste a link from ${urlSite.urls.firstOrNull() ?: urlSite.primaryDomain}"
+    } else {
+        selectedPreset.placeholder
+    }
 
     Column(
         modifier = modifier
@@ -135,75 +180,135 @@ fun AddScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Select from 20 supported platforms or enter a direct URL",
+                text = "Choose from 20 quick presets, browse ${SiteCatalog.sites.size} supported sites, " +
+                    "or enter a direct URL",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
-        // Platform Selector Card (triggers modal)
+        // Platform selector + Discover entry.
         OutlinedCard(
-            onClick = { showPlatformPickerModal = true },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
             colors = CardDefaults.outlinedCardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             )
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+            Column {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showPlatformPickerModal = true }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (urlSite != null) {
+                            SiteMonogram(site = urlSite, size = 28.dp)
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clip(CircleShape)
+                                    .background(platformColor)
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = if (urlSite != null) "Site · URL-only" else "Platform",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = urlSite?.name ?: selectedPreset.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+
                     Box(
                         modifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(platformColor)
-                    )
-                    Column {
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
                         Text(
-                            text = "Platform",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = selectedPreset.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = if (urlSite != null) "Change ▾" else "Change (20) ▾",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
 
-                Box(
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenDiscover)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        text = "Change (20) ▾",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = TukiIcons.Compass,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Browse all ${SiteCatalog.sites.size} supported sites",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Discover · search, filter and view details",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Open",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
             }
         }
+
+        SiteConstraintCallouts(site = contextSite)
 
         // Compact input field with Clear (X) icon. The caption replaces the
         // floating label: M3's labelled box is 56 dp before it even holds text.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (selectedPreset.key == "custom") "Stream URL"
-                else "${selectedPreset.name} Channel / Identifier",
+                text = inputCaption,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -211,13 +316,20 @@ fun AddScreen(
             TukiCompactField(
                 value = inputIdentifier,
                 onValueChange = { inputIdentifier = it },
-                placeholder = selectedPreset.placeholder,
+                placeholder = inputPlaceholder,
                 clearContentDescription = "Clear input",
             )
+            addUrlState.helper?.let { helper ->
+                Text(
+                    text = helper,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = helperColor,
+                )
+            }
         }
 
         // URL Target preview card
-        if (resolvedUrl.isNotEmpty() && selectedPreset.key != "custom") {
+        if (addUrlState.showTargetCard) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
@@ -287,8 +399,8 @@ fun AddScreen(
             )
         }
 
-        // Live preview area
-        previewResult?.let { result ->
+        // Live preview area. Only show a result that matches the current target.
+        activePreview?.let { result ->
             Spacer(Modifier.height(4.dp))
             Text(
                 text = "Preview Result",
@@ -332,13 +444,18 @@ fun AddScreen(
         }
     }
 
-    // Platform Picker Modal Dialog (full 20 platforms)
+    // Platform Picker Modal Dialog (full 20 platforms + Discover entry)
     if (showPlatformPickerModal) {
         PlatformPickerModal(
-            currentPreset = selectedPreset,
+            currentPreset = if (urlSite == null) selectedPreset else null,
             onSelect = { preset ->
                 selectedPreset = preset
+                urlOnlySite = null
                 showPlatformPickerModal = false
+            },
+            onOpenDiscover = {
+                showPlatformPickerModal = false
+                onOpenDiscover()
             },
             onDismiss = { showPlatformPickerModal = false }
         )
@@ -347,8 +464,9 @@ fun AddScreen(
 
 @Composable
 fun PlatformPickerModal(
-    currentPreset: PlatformPreset,
+    currentPreset: PlatformPreset?,
     onSelect: (PlatformPreset) -> Unit,
+    onOpenDiscover: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -371,7 +489,7 @@ fun PlatformPickerModal(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "20 supported platforms & custom stream URLs",
+                    text = "20 quick presets & custom stream URLs",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -384,6 +502,51 @@ fun PlatformPickerModal(
                     .heightIn(max = 420.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                        .clickable(onClick = onOpenDiscover)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = TukiIcons.Compass,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Browse all ${SiteCatalog.sites.size} supported sites",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "Descriptions, types, regions & requirements",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        text = "Discover",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+
                 // Search field inside modal
                 TukiSearchField(
                     value = searchQuery,
@@ -395,11 +558,13 @@ fun PlatformPickerModal(
 
                 // Scrollable list of platforms
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(filteredPlatforms, key = { it.key }) { preset ->
-                        val isSelected = preset.key == currentPreset.key
+                        val isSelected = preset.key == currentPreset?.key
                         val brandColor = PlatformColors.platformColor(preset.key)
 
                         Row(
