@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Rect
 import android.os.Build
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
@@ -97,6 +98,14 @@ import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+
+/** Controller views that only make sense for seekable (VOD) streams. */
+private val timeBarViews = intArrayOf(
+    androidx.media3.ui.R.id.exo_progress,
+    androidx.media3.ui.R.id.exo_progress_placeholder,
+    androidx.media3.ui.R.id.exo_position,
+    androidx.media3.ui.R.id.exo_duration,
+)
 
 /**
  * Dedicated player screen for Phase 3, plus the in-app mini player.
@@ -290,15 +299,25 @@ fun FullPlayerScreen(
     }
 
     // Keep the PiP window shaped like the actual stream instead of a fixed 16:9.
+    var isLiveStream by remember { mutableStateOf(false) }
     DisposableEffect(vm.player) {
+        fun syncLive() {
+            isLiveStream = runCatching { vm.player.isCurrentMediaItemLive }.getOrDefault(false)
+        }
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     mainActivity?.updatePipAspectRatio(videoSize.width, videoSize.height)
                 }
             }
+            override fun onPlaybackStateChanged(playbackState: Int) = syncLive()
+            override fun onIsPlayingChanged(isPlaying: Boolean) = syncLive()
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) =
+                syncLive()
+            override fun onTracksChanged(tracks: androidx.media3.common.Tracks) = syncLive()
         }
         vm.player.addListener(listener)
+        syncLive()
         onDispose { vm.player.removeListener(listener) }
     }
 
@@ -463,11 +482,45 @@ fun FullPlayerScreen(
                     PlayerView(ctx).apply {
                         this.player = vm.player
                         useController = true
+                        setShowFastForwardButton(false)
+                        setShowRewindButton(false)
+                        setShowPreviousButton(false)
+                        setShowNextButton(false)
                     }.also { playerView = it }
                 },
-                update = { view -> view.useController = !isInPip && !minimized },
+                update = { view ->
+                    view.useController = !isInPip && !minimized
+                    // Live streams have no meaningful length or scrubbing: hide
+                    // the time bar and the skip buttons, keep only play/pause.
+                    view.setShowFastForwardButton(!isLiveStream)
+                    view.setShowRewindButton(!isLiveStream)
+                    view.setShowPreviousButton(false)
+                    view.setShowNextButton(false)
+                    val timeBarVisibility = if (isLiveStream) View.GONE else View.VISIBLE
+                    timeBarViews.forEach { id ->
+                        view.findViewById<View>(id)?.visibility = timeBarVisibility
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
+
+            if (isLiveStream && !minimized) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(palette.live.copy(alpha = 0.9f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = "LIVE",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                }
+            }
 
             if (minimized) {
                 // Tap anywhere on the card to expand; the stop button sits on
