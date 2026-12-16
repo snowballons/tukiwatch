@@ -92,10 +92,12 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.snowballons.tukiwatch.catalog.SiteCatalog
 import com.snowballons.tukiwatch.liveness.autoRefreshLoop
 import com.snowballons.tukiwatch.prefs.Prefs
 import com.snowballons.tukiwatch.ui.AddScreen
 import com.snowballons.tukiwatch.ui.CustomSplashScreen
+import com.snowballons.tukiwatch.ui.DiscoverScreen
 import com.snowballons.tukiwatch.ui.HomeScreen
 import com.snowballons.tukiwatch.ui.LibraryScreen
 import com.snowballons.tukiwatch.ui.OnboardingScreen
@@ -116,6 +118,7 @@ enum class MainTab(val label: String, val icon: ImageVector) {
     HOME("Home", TukiIcons.Home),
     MY_LIST("My List", TukiIcons.Star),
     ADD("Add", TukiIcons.Add),
+    DISCOVER("Discover", TukiIcons.Compass),
     SETTINGS("Settings", TukiIcons.Settings),
 }
 
@@ -489,6 +492,8 @@ fun AppContent(
     // Add screen preview state
     var resolvingPreview by remember { mutableStateOf(false) }
     var previewResult by remember { mutableStateOf<EngineResult?>(null) }
+    // Set by Discover, consumed once by AddScreen when it enters composition.
+    var pendingAddSiteId by remember { mutableStateOf<String?>(null) }
 
     val onPlayStream: (String) -> Unit = { targetUrl ->
         val author = previewResult?.takeIf { it.originalUrl == targetUrl }?.author
@@ -649,6 +654,18 @@ fun AppContent(
                                     statusMessage = libraryVm.controller.message,
                                     isFavorite = { url ->
                                         streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
+                                    },
+                                    initialSite = SiteCatalog.find(pendingAddSiteId),
+                                    onInitialSiteConsumed = { pendingAddSiteId = null },
+                                    onOpenDiscover = { activeTab = MainTab.DISCOVER },
+                                )
+                            }
+                            MainTab.DISCOVER -> {
+                                DiscoverScreen(
+                                    onUseSite = { site ->
+                                        pendingAddSiteId = site.id
+                                        previewResult = null
+                                        activeTab = MainTab.ADD
                                     },
                                 )
                             }
