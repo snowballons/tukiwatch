@@ -50,7 +50,10 @@ android {
         // keystore for Android to accept the update.
         applicationId = "com.tukiwatch.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        // Release default comes from libs.versions.toml. Override for the dev
+        // loop with -PtargetSdk=33 to match the Android 13 Waydroid device.
+        targetSdk = (providers.gradleProperty("targetSdk").orNull
+            ?: libs.versions.android.targetSdk.get()).toInt()
         // Must stay above the Expo app's last versionCode (12) to install as
         // an upgrade rather than a downgrade. Bump APP_VERSION_CODE in
         // app/gradle.properties for each release.
