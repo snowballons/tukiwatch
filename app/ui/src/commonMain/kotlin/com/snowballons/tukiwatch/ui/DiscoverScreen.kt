@@ -81,21 +81,18 @@ fun DiscoverScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
         ) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "Discover",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = "${SiteCatalog.sites.size} sites supported by Streamlink ${SiteCatalog.STREAMLINK_VERSION}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
