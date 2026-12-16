@@ -50,6 +50,9 @@ powers a desktop harness used for development.
 - **Add streams** — choose from 20 preset platforms (Twitch, YouTube, TikTok,
   Kick, Facebook, Instagram, and more) or enter a direct URL, preview-resolve it
   on-device, then save or play it.
+- **Discover** — browse and filter the 132 sites supported by the bundled
+  Streamlink 8.6.3 catalog, check each site's domains and notes, and jump into
+  Add Stream from a site.
 - **In-app player** — Media3 ExoPlayer with quality selection, fullscreen,
   picture-in-picture, and an “open in official app” action.
 - **Local-first data** — favourites live in SQLDelight/SQLite; preferences live
@@ -201,8 +204,8 @@ run them under `xvfb-run` or skip them. The Python test path is relative to
 ## Releasing
 
 The Android version is declared in
-[`app/gradle.properties`](app/gradle.properties) — currently `1.2.4`
-(`versionCode 19`) — and consumed by the Android and desktop builds.
+[`app/gradle.properties`](app/gradle.properties) — currently `1.2.5`
+(`versionCode 20`) — and consumed by the Android and desktop builds.
 
 Releases are built manually with
 [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml):

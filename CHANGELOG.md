@@ -132,6 +132,59 @@ FastAPI backend; their paths are historical.
   keystore; debug installs require uninstalling the Expo app first.
 
 
+## [1.2.5] - 2026-12-16
+
+### Added
+
+- **Discover tab.** A new tab between Add and Settings browses the 132 sites in
+  the pinned Streamlink 8.6.3 catalog. Filter chips narrow the list by Live, VOD,
+  No sign-in, Regional and Browser required, and tapping a site opens a detail
+  sheet with its domains, stream types, region, notes and plugin options.
+- **URL-only Add Stream for long-tail sites.** The 17 catalog sites that map to a
+  preset open Add Stream in preset mode. The other sites open Add Stream in
+  URL-only mode with the site name as the field label and no invented template.
+- **Open-site action for browser-only sites.** The "Browser required" warning now
+  explains why the built-in player cannot play the site and offers an
+  "Open <domain>" button that opens it in the browser.
+
+### Changed
+
+- **Search is a header icon.** Home, My List and Discover replace the
+  always-visible search bar with a search icon in the header. Tapping it opens
+  the focused field, and the close button clears the query. The list gains back
+  the row the field used to take.
+- **Discover layout.** The site count line under the Discover title is gone, and
+  the filter chips wrap onto extra rows instead of being cut off.
+- **Platform picker is a bottom sheet.** Add Stream's platform selector uses a
+  full-width bottom sheet, so the preset names and subtitles are no longer
+  truncated.
+- **Auto picture-in-picture is off by default.** Settings → Playback explains how
+  the in-app mini player, background playback and auto picture-in-picture
+  interact. Users who already changed the setting keep their choice.
+- **Consistent counts and labels.** Add and Discover show the same quick preset
+  counts (20 presets, 17 match catalog sites), Home and My List use singular and
+  plural wording ("1 channel live"), and live streams hide the seek bar and skip
+  buttons behind a LIVE badge instead of showing controls that cannot apply.
+- **Lists clear the tab bar.** Home, My List, Add, Discover and Settings add
+  bottom padding so the last row ends above the floating tab bar.
+- **Build override for the dev device.** `-PtargetSdk=33` overrides the Android
+  target SDK for local testing; the release default stays 37.
+- Repository: added a README download section, the interactive Discover demo in
+  `demo/`, and README screenshots in `assets/`.
+
+### Fixed
+
+- **Fullscreen player.** The full-bleed video is now centered vertically on a
+  portrait screen, immersive mode is re-applied after the window regains focus,
+  and the header controls keep a minimum top inset so the clock never overlaps
+  them.
+- **Stale My List after a refresh.** A refresh request that arrived while a
+  liveness tick was running was dropped. It is now queued and reruns once after
+  the tick finishes.
+- **Duplicate and placeholder text.** Cards hide the title when it repeats the
+  streamer name, and the player metadata card hides author values that look like
+  a placeholder word or a filename/URL tail.
+
 ## [1.2.4] - 2026-12-08
 
 ### Added
@@ -505,7 +558,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.5...HEAD
+[1.2.5]: https://github.com/snowballons/tukiwatch/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/snowballons/tukiwatch/compare/v1.2.0...v1.2.2

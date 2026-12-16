@@ -1,0 +1,5 @@
+- New Discover tab: browse all 132 sites supported by Streamlink, filter them, and open a site in Add Stream
+- Quick setup sites open an Add Stream preset; other sites open Add Stream in URL-only mode
+- Search is now an icon in the Home, My List and Discover header and opens the search field
+- The platform picker is a full-width bottom sheet, and browser-only sites get an Open button
+- Auto picture-in-picture is off by default, and live streams hide the seek bar and skip buttons
