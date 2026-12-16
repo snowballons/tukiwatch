@@ -173,7 +173,8 @@ fun DiscoverScreen(
                         .size(16.dp),
                 )
                 Text(
-                    text = "Quick setup sites have a channel template in Add Stream. " +
+                    text = "Quick setup sites open an Add Stream preset ($QUICK_PRESET_COUNT presets in " +
+                        "total; ${SiteCatalog.quickSites.size} match catalog sites). " +
                         "Everything else opens Add Stream in URL-only mode. Tap a site for details.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -200,7 +201,7 @@ fun DiscoverScreen(
                     item(key = "quick-header") {
                         DiscoverSectionHeader(
                             title = "Quick setup",
-                            detail = "${SiteCatalog.quickSites.size} with channel templates",
+                            detail = "${SiteCatalog.quickSites.size} quick setup sites",
                         )
                     }
                     items(SiteCatalog.quickSites, key = { "quick-${it.id}" }) { site ->

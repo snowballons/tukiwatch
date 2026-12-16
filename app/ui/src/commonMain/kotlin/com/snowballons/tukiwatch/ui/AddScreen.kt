@@ -84,6 +84,9 @@ val FULL_PRESET_PLATFORMS = listOf(
     PlatformPreset("custom", "Custom URL", "{identifier}", "https://example.com/live/stream.m3u8"),
 )
 
+/** Number of non-custom presets offered by Add Stream. */
+val QUICK_PRESET_COUNT: Int = FULL_PRESET_PLATFORMS.count { it.key != "custom" }
+
 private fun presetForSite(site: SupportedSite?): PlatformPreset? =
     site?.curatedPreset?.let { key ->
         FULL_PRESET_PLATFORMS.firstOrNull { it.key == key }
@@ -180,8 +183,9 @@ fun AddScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Choose from 20 quick presets, browse ${SiteCatalog.sites.size} supported sites, " +
-                    "or enter a direct URL",
+                text = "Choose from $QUICK_PRESET_COUNT quick presets " +
+                    "(${SiteCatalog.quickSites.size} match Discover sites), " +
+                    "browse ${SiteCatalog.sites.size} supported sites, or enter a direct URL",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -240,7 +244,7 @@ fun AddScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = if (urlSite != null) "Change ▾" else "Change (20) ▾",
+                            text = if (urlSite != null) "Change ▾" else "Change ($QUICK_PRESET_COUNT) ▾",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -489,7 +493,7 @@ fun PlatformPickerModal(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "20 quick presets & custom stream URLs",
+                    text = "$QUICK_PRESET_COUNT quick presets & custom stream URLs",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
