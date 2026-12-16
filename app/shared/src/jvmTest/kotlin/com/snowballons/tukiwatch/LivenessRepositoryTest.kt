@@ -226,13 +226,10 @@ class LivenessRepositoryTest {
     }
 
     @Test
-    fun refreshIsDroppedWhileOneIsInFlight() = runBlocking {
-        // A tick can outrun the 5-min interval on a large list; an overlapping
-        // call must be dropped rather than queued into N Streamlink resolves.
-        // Deterministic: the first source call suspends until the second refresh
-        // has been attempted, proving the in-flight lock was held. Suspending
-        // (CompletableDeferred) rather than blocking keeps the DB dispatcher
-        // free to finish the first tick.
+    fun overlappingRefreshCoalescesIntoOneRerun() = runBlocking {
+        // A tick can outrun the 5-min interval on a large list. A refresh that
+        // arrives mid-tick (for example after adding a favorite) must not be
+        // dropped: it schedules one rerun so the new favorite shows up at once.
         var calls = 0
         val release = CompletableDeferred<Unit>()
         val entered = CompletableDeferred<Unit>()
@@ -243,14 +240,21 @@ class LivenessRepositoryTest {
             }
             StreamStatus(url = url, status = STATUS_ONLINE)
         }
-        val (liveness, _) = repoWith(source) { it.addFavorite("A", "https://twitch.tv/a") }
+        val (liveness, favorites) = repoWith(source) { it.addFavorite("A", "https://twitch.tv/a") }
 
         val first = launch { liveness.refresh() }
         withTimeout(5_000) { entered.await() }
+        favorites.addFavorite("B", "https://twitch.tv/b")
         liveness.refresh()
         release.complete(Unit)
         first.join()
-        assertEquals(1, calls, "second refresh must be dropped while one is in flight")
+
+        assertEquals(
+            listOf("A", "B"),
+            liveness.streams.value.map { it.streamerName }.sorted(),
+            "the rerun must include the favorite added during the first tick",
+        )
+        assertEquals(3, calls, "one rerun only: A then A+B")
     }
 
     @Test

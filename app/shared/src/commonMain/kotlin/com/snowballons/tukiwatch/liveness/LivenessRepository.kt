@@ -119,6 +119,9 @@ class LivenessRepository(
 
     private val inFlight = Mutex()
 
+    /** Set when a refresh arrives while a tick is running; the tick reruns once. */
+    private var rerunRequested = false
+
     /** Preloads cached stream list immediately if available. */
     suspend fun preload() {
         if (cache != null && _streams.value.isEmpty()) {
@@ -132,20 +135,35 @@ class LivenessRepository(
     }
 
     /**
-     * One tick. A tick can outrun the 5-min interval on a large list, so an
-     * overlapping call is dropped rather than queued.
+     * One tick. A tick can outrun the 5-min interval on a large list. Calls
+     * that arrive while a tick is running are coalesced into a single rerun
+     * after the current tick, so a favorite added mid-tick is picked up at
+     * once without queueing N resolves.
      */
     suspend fun refresh() {
         if (_streams.value.isEmpty()) {
             preload()
         }
-        if (!inFlight.tryLock()) return
+        if (!inFlight.tryLock()) {
+            rerunRequested = true
+            return
+        }
         try {
-            _loading.value = true
-            withContext(dispatcher) { tick() }
+            while (true) {
+                rerunRequested = false
+                _loading.value = true
+                withContext(dispatcher) { tick() }
+                _loading.value = false
+                if (!rerunRequested) break
+            }
         } finally {
             _loading.value = false
             inFlight.unlock()
+        }
+        // A request can land between the loop's last check and unlocking.
+        if (rerunRequested) {
+            rerunRequested = false
+            refresh()
         }
     }
 
