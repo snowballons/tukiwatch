@@ -66,6 +66,7 @@ fun DiscoverScreen(
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf(SiteFilter.ALL) }
     var selectedSiteId by remember { mutableStateOf<String?>(null) }
 
@@ -94,14 +95,32 @@ fun DiscoverScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(
+                    onClick = {
+                        if (searchOpen) query = ""
+                        searchOpen = !searchOpen
+                    },
+                ) {
+                    Icon(
+                        imageVector = TukiIcons.Search,
+                        contentDescription = if (searchOpen) "Close search" else "Search sites",
+                        tint = if (searchOpen) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
-            TukiSearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = "Search sites or domains…",
-                modifier = Modifier.padding(vertical = 4.dp),
-            )
+            if (searchOpen) {
+                TukiSearchRow(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Search sites or domains…",
+                    onClose = {
+                        query = ""
+                        searchOpen = false
+                    },
+                )
+            }
 
             FlowRow(
                 modifier = Modifier

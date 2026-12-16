@@ -68,6 +68,7 @@ fun HomeScreen(
 ) {
     val haptic = rememberHaptics()
     var searchQuery by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
     var selectedPlatform by remember { mutableStateOf("all") }
 
     val liveStreams = remember(streams) {
@@ -123,6 +124,20 @@ fun HomeScreen(
                     text = "${StreamUtils.countLabel(liveStreams.size, "channel")} live",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    if (searchOpen) searchQuery = ""
+                    searchOpen = !searchOpen
+                },
+            ) {
+                Icon(
+                    imageVector = TukiIcons.Search,
+                    contentDescription = if (searchOpen) "Close search" else "Search live streams",
+                    tint = if (searchOpen) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -199,12 +214,17 @@ fun HomeScreen(
             }
         }
 
-        TukiSearchField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = "Search live streams…",
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
+        if (searchOpen) {
+            TukiSearchRow(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = "Search live streams…",
+                onClose = {
+                    searchQuery = ""
+                    searchOpen = false
+                },
+            )
+        }
 
         if (platforms.size > 2) {
             Row(

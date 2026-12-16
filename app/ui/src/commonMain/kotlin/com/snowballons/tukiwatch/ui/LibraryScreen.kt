@@ -63,6 +63,7 @@ fun LibraryScreen(
 ) {
     val haptic = rememberHaptics()
     var searchQuery by remember { mutableStateOf("") }
+    var searchOpen by remember { mutableStateOf(false) }
     var selectedPlatform by remember { mutableStateOf("all") }
     var streamToDelete by remember { mutableStateOf<LiveStream?>(null) }
 
@@ -119,6 +120,20 @@ fun LibraryScreen(
                     text = "${StreamUtils.countLabel(streams.size, "channel")} ($liveCount live)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    if (searchOpen) searchQuery = ""
+                    searchOpen = !searchOpen
+                },
+            ) {
+                Icon(
+                    imageVector = TukiIcons.Search,
+                    contentDescription = if (searchOpen) "Close search" else "Search My List",
+                    tint = if (searchOpen) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -182,13 +197,18 @@ fun LibraryScreen(
             }
         }
 
-        // Search Bar with Clear Icon
-        TukiSearchField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            placeholder = "Search My List…",
-            modifier = Modifier.padding(vertical = 4.dp),
-        )
+        // Search row, opened from the header search icon
+        if (searchOpen) {
+            TukiSearchRow(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = "Search My List…",
+                onClose = {
+                    searchQuery = ""
+                    searchOpen = false
+                },
+            )
+        }
 
         // Platform filters
         if (platforms.size > 2) {

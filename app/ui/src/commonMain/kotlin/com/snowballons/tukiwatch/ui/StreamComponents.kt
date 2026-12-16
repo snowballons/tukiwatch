@@ -24,9 +24,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -135,6 +140,7 @@ fun TukiSearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
 ) {
     TukiCompactField(
         value = value,
@@ -142,7 +148,56 @@ fun TukiSearchField(
         placeholder = placeholder,
         modifier = modifier,
         leadingIcon = TukiIcons.Search,
+        focusRequester = focusRequester,
     )
+}
+
+/**
+ * Search row opened from a header search icon on Home, My List and Discover.
+ *
+ * The collapsed state is just the icon in the header, so the list keeps that
+ * vertical space. This row sits below the header when open, focuses the field
+ * on first frame, and gives a close button that clears the query.
+ */
+@Composable
+fun TukiSearchRow(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        focusRequester.requestFocus()
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        TukiSearchField(
+            value = value,
+            onValueChange = onValueChange,
+            placeholder = placeholder,
+            focusRequester = focusRequester,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = TukiIcons.Close,
+                contentDescription = "Close search",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
 }
 
 /**
@@ -160,6 +215,7 @@ fun TukiCompactField(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     clearContentDescription: String = "Clear search",
+    focusRequester: FocusRequester? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -203,7 +259,11 @@ fun TukiCompactField(
                 cursorBrush = SolidColor(colors.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
+                    ),
             )
         }
 
