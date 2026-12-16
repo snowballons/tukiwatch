@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TukiWatch · Discover + Add Stream — interactive demo</title>
+  <link rel="stylesheet" href="discover-demo.css">
+</head>
+<body>
+<!-- Icon sprite: simple Material-style paths, no external assets. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><path d="M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1 1.1-.49 1.1-1.1-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="page-header">
+    <div class="brand-lockup">
+      <span class="brand-mark" aria-hidden="true">T</span>
+      <div>
+        <div class="brand-name">TukiWatch</div>
+        <div class="brand-sub">Android · Kotlin Multiplatform · Compose · Streamlink 8.6.3 on-device, no backend</div>
+      </div>
+    </div>
+    <button class="page-btn" id="resetDemo" type="button">↺ Reset demo</button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Design demo · Discover + Add Stream</p>
+      <h1>A catalog of supported sites, wired into Add Stream.</h1>
+      <p class="lede">
+        Discover lists all <strong>132 built-in Streamlink 8.6.3 plugins</strong> as browsable, searchable sites.
+        It is a site catalog, <em>not</em> a live-channel directory. Choosing a site lands in <strong>Add Stream</strong>:
+        the 20 existing curated presets keep their identifier templates, while the other sites open a
+        <strong>URL-only mode</strong> where you paste a page link. Everything is local catalog data — no backend,
+        no runtime scraping.
+      </p>
+      <div class="legend-row">
+        <span class="legend-chip"><i class="dot" style="--dot:#9146FF"></i> Default palette: TukiWatch Dark</span>
+        <span class="legend-chip">Catalog: Streamlink 8.6.3 docs</span>
+        <span class="legend-chip">132 plugins · 221 domains</span>
+      </div>
+    </div>
+    <div class="hero-stats" aria-label="Streamlink 8.6.3 catalog counts">
+      <div class="stat"><strong>132</strong><span>built-in plugins</span></div>
+      <div class="stat"><strong>130<span class="stat-of">/132</span></strong><span>support live</span></div>
+      <div class="stat"><strong>72<span class="stat-of">/132</span></strong><span>support VOD</span></div>
+      <div class="stat"><strong>49</strong><span>region notes</span></div>
+      <div class="stat"><strong>8</strong><span>account notes</span></div>
+      <div class="stat"><strong>2</strong><span>browser required</span></div>
+    </div>
+  </section>
+
+  <section class="scenario-bar" aria-label="Demo scenarios">
+    <span class="scenario-label">Load a scenario:</span>
+    <div class="scenario-buttons">
+      <button type="button" data-scenario="twitch" class="scenario-btn is-default">Twitch · quick preset</button>
+      <button type="button" data-scenario="ard" class="scenario-btn">ARD Mediathek · URL-only + region</button>
+      <button type="button" data-scenario="kick" class="scenario-btn">Kick · browser required</button>
+      <button type="button" data-scenario="clubbingtv" class="scenario-btn">Clubbing TV · sign-in</button>
+      <button type="button" data-scenario="googledrive" class="scenario-btn">Google Drive · VOD-only</button>
+      <button type="button" data-scenario="picker" class="scenario-btn">Open updated platform picker</button>
+    </div>
+  </section>
+
+  <section class="stage" aria-label="Interactive phone demo">
+    <!-- ============================ PHONE 1: DISCOVER ============================ -->
+    <div class="phone-column" id="discoverColumn">
+      <div class="phone-label">
+        <span class="step-badge">1</span>
+        <span>Discover</span>
+        <span class="tag tag-new">new pushed screen</span>
+      </div>
+      <div class="phone" id="discoverPhone">
+        <div class="phone-frame">
+          <div class="statusbar" aria-hidden="true">
+            <span>9:41</span>
+            <span class="status-icons">
+              <span class="signal"><i></i><i></i><i></i><i></i></span>
+              <span class="wifi"></span>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+          <div class="app discover-app" id="discoverApp">
+            <header class="discover-header">
+              <button class="icon-btn" id="discoverBack" type="button" aria-label="Back to Add Stream">
+                <svg class="icon"><use href="#i-back"></use></svg>
+              </button>
+              <div class="discover-title">
+                <h2>Discover</h2>
+                <p id="discoverSubtitle">132 sites supported by Streamlink 8.6.3</p>
+              </div>
+            </header>
+
+            <div class="compact-field search-field">
+              <svg class="icon field-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input id="discoverSearch" type="search" placeholder="Search sites or domains…" autocomplete="off" spellcheck="false" aria-label="Search supported sites">
+              <button class="clear-btn" id="discoverClear" type="button" aria-label="Clear search" hidden>
+                <svg class="icon"><use href="#i-close"></use></svg>
+              </button>
+            </div>
+
+            <div class="chip-row" id="discoverChips" aria-label="Filter supported sites"></div>
+
+            <div class="result-meta">
+              <span id="resultHeading">All supported sites</span>
+              <span id="resultCount">132 sites</span>
+            </div>
+
+            <div class="discover-hint">
+              <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+              <span>Quick setup sites have a channel template in Add Stream. Everything else opens Add Stream in URL-only mode. Tap a site for details.</span>
+            </div>
+
+            <div class="discover-list" id="discoverList" role="list"></div>
+
+            <div class="sheet-scrim" id="sheetScrim"></div>
+            <aside class="site-sheet" id="siteSheet" aria-hidden="true" aria-label="Site details"></aside>
+          </div>
+        </div>
+      </div>
+      <p class="phone-caption">
+        <strong>Discover screen.</strong> Pushed screen with back arrow (no bottom bar, like Privacy/Terms overlays).
+        Search matches name, plugin id, domain, description and region. Filter chips + detail sheet pull everything from the committed catalog.
+      </p>
+    </div>
+
+    <!-- ============================ PHONE 2: ADD STREAM ============================ -->
+    <div class="phone-column" id="addColumn">
+      <div class="phone-label">
+        <span class="step-badge">2</span>
+        <span>Add Stream</span>
+        <span class="tag tag-change">affected</span>
+      </div>
+      <div class="phone" id="addPhone">
+        <div class="phone-frame">
+          <div class="statusbar" aria-hidden="true">
+            <span>9:41</span>
+            <span class="status-icons">
+              <span class="signal"><i></i><i></i><i></i><i></i></span>
+              <span class="wifi"></span>
+              <span class="battery"><i></i></span>
+            </span>
+          </div>
+          <div class="app add-app" id="addApp">
+            <div class="add-scroll" id="addScroll">
+              <div class="add-heading">
+                <h2>Add Stream</h2>
+                <p>Choose from 20 quick presets, browse 132 supported sites, or enter a direct URL</p>
+              </div>
+
+              <!-- Platform selector card -->
+              <div class="platform-card">
+                <button class="platform-select" id="openPickerBtn" type="button" aria-haspopup="dialog">
+                  <span class="platform-ident">
+                    <span id="platIcon" class="platform-dot" style="--dot:#9146FF"></span>
+                    <span class="platform-text">
+                      <span class="platform-label" id="platLabel">Platform</span>
+                      <span class="platform-name" id="platName">Twitch</span>
+                    </span>
+                  </span>
+                  <span class="change-pill" id="changePill">Change (20) ▾</span>
+                </button>
+                <button class="discover-entry" id="openDiscoverBtn" type="button">
+                  <span class="discover-entry-icon"><svg class="icon"><use href="#i-compass"></use></svg></span>
+                  <span class="discover-entry-text">
+                    <strong>Browse all 132 supported sites</strong>
+                    <span>Discover · search, filter and view details</span>
+                  </span>
+                  <span class="discover-entry-go">Open</span>
+                </button>
+              </div>
+
+              <div id="addConstraint"></div>
+
+              <div class="field-group">
+                <label id="addCaption" for="addInput">Twitch Channel / Identifier</label>
+                <div class="compact-field">
+                  <input id="addInput" type="text" autocomplete="off" spellcheck="false">
+                  <button class="clear-btn" id="addClear" type="button" aria-label="Clear input" hidden>
+                    <svg class="icon"><use href="#i-close"></use></svg>
+                  </button>
+                </div>
+                <p class="field-help" id="addFieldHelp" hidden></p>
+              </div>
+
+              <div class="target-card" id="targetUrlCard">
+                <span class="target-label">Target URL</span>
+                <p id="targetUrlText"></p>
+              </div>
+
+              <div class="action-row">
+                <button class="btn primary" id="previewBtn" type="button">
+                  <span class="spinner" id="previewSpinner" hidden></span>
+                  <span id="previewBtnLabel">Preview Stream</span>
+                </button>
+                <button class="btn outline" id="saveBtn" type="button">+ Add</button>
+              </div>
+
+              <div class="status-line" id="statusLine" hidden></div>
+              <div id="previewArea"></div>
+            </div>
+
+            <!-- Floating bottom bar, copied from MainActivity structure -->
+            <nav class="floating-bar" aria-label="Main tabs (Add selected)">
+              <span class="tab-item" aria-disabled="true">
+                <span class="tab-iconbox"><svg class="icon"><use href="#i-home"></use></svg></span>
+                <span class="tab-label">Home</span>
+              </span>
+              <span class="tab-item" aria-disabled="true">
+                <span class="tab-iconbox"><svg class="icon"><use href="#i-star"></use></svg></span>
+                <span class="tab-label">My List</span>
+              </span>
+              <span class="tab-item is-selected" aria-current="page">
+                <span class="add-circle"><svg class="icon"><use href="#i-add"></use></svg></span>
+                <span class="tab-label">Add</span>
+              </span>
+              <span class="tab-item" aria-disabled="true">
+                <span class="tab-iconbox"><svg class="icon"><use href="#i-settings"></use></svg></span>
+                <span class="tab-label">Settings</span>
+              </span>
+            </nav>
+
+            <div class="snackbar" id="demoSnackbar" hidden></div>
+
+            <!-- Updated platform picker modal -->
+            <div class="picker-scrim" id="pickerScrim" hidden></div>
+            <div class="picker-dialog" id="pickerDialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" hidden>
+              <div class="picker-head">
+                <h3 id="pickerTitle">Select Platform</h3>
+                <p>20 quick presets &amp; custom stream URLs</p>
+              </div>
+              <button class="picker-discover-link" id="pickerDiscoverLink" type="button">
+                <span class="picker-discover-icon"><svg class="icon"><use href="#i-compass"></use></svg></span>
+                <span class="picker-discover-text">
+                  <strong>Browse all 132 supported sites</strong>
+                  <span>Descriptions, types, regions &amp; requirements</span>
+                </span>
+                <span class="picker-discover-go">Discover</span>
+              </button>
+              <div class="compact-field picker-search">
+                <svg class="icon field-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="pickerSearch" type="text" placeholder="Filter platforms…" autocomplete="off" spellcheck="false" aria-label="Filter quick presets">
+                <button class="clear-btn" id="pickerClear" type="button" aria-label="Clear filter" hidden>
+                  <svg class="icon"><use href="#i-close"></use></svg>
+                </button>
+              </div>
+              <div class="picker-divider"></div>
+              <div class="picker-list" id="pickerList"></div>
+              <div class="picker-footer">
+                <button class="text-btn" id="pickerCancel" type="button">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="phone-caption">
+        <strong>Add Stream, live-linked.</strong> Select a row in Discover (or a site from the picker) and this phone updates:
+        preset template vs URL-only mode, caption, helper validation, constraint callout, target URL card and simulated preview.
+        Demo inputs are prefilled so you can try Preview / Add immediately; the real app starts empty.
+      </p>
+    </div>
+
+    <!-- ============================ INSPECTOR ============================ -->
+    <aside class="inspector" aria-label="Live handoff details">
+      <div class="inspector-head">
+        <div>
+          <p class="eyebrow">Live handoff</p>
+          <h2 id="inspectorTitle">Twitch · quick preset</h2>
+        </div>
+        <span class="live-pill">updates with selection</span>
+      </div>
+      <div class="selection-card" id="selectionSummary"></div>
+
+      <div class="inspector-head second">
+        <div>
+          <h3>Why this shape</h3>
+          <p class="small-note">Grounded in the current app</p>
+        </div>
+      </div>
+      <ul class="why-list">
+        <li><strong>Catalog, not live TV.</strong> Streamlink plugins resolve URLs; there is no unified live-channel feed and no backend. Discover shows sites and hands off to Add Stream.</li>
+        <li><strong>Offline by construction.</strong> Catalog metadata is generated at build time from the pinned Streamlink 8.6.3 docs and committed in <code>:shared</code>. Nothing is fetched or scraped at runtime.</li>
+        <li><strong>Honest coverage.</strong> 17 of the 20 quick presets map directly to built-in plugins; <code>youtu.be</code> shares the <code>youtube</code> plugin; Instagram and Trovo are not built-in Streamlink 8.6.3 plugins; Custom URL is not a plugin.</li>
+        <li><strong>No fake templates.</strong> Only curated presets generate URLs from an identifier. Long-tail sites paste a real page URL; Streamlink's own plugin matchers extract the stream.</li>
+        <li><strong>Constraints are visible.</strong> Browser-required, sign-in and region notes come from the catalog and appear in Discover detail and in Add Stream. v1 shows warnings/labels; it does not block Preview.</li>
+        <li><strong>No logo fetching.</strong> Monograms use brand accents for curated platforms and deterministic palette accents for the rest. Existing <code>PlatformColors</code> only maps 6 keys, so implementation should carry an accent in the catalog or extend it.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ============================ ADD BEFORE / AFTER ============================ -->
+  <section class="section-block" aria-label="Add Stream before and after">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Exact effect on Add Stream</p>
+        <h2>Before → after, element by element</h2>
+        <p class="section-sub">Current behavior from <code>AddScreen.kt</code>, <code>MainActivity.kt</code> and <code>stream_engine.py</code>, versus the proposed Discover-aware version.</p>
+      </div>
+    </div>
+
+    <div class="diff-table" role="table" aria-label="Add Stream differences">
+      <div class="diff-row diff-head" role="row">
+        <div role="columnheader">Element</div>
+        <div role="columnheader">Today (current code)</div>
+        <div role="columnheader">With Discover</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Header subtitle</div>
+        <div>“Select from 20 supported platforms or enter a direct URL”</div>
+        <div>“Choose from 20 quick presets, browse 132 supported sites, or enter a direct URL”</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Platform selector card</div>
+        <div>Outlined card, 14dp radius: colour dot + <code>Platform</code> / selected name + right pill <code>Change (20) ▾</code>. Opens the picker dialog.</div>
+        <div>Preset mode keeps the same row. Long-tail mode shows a monogram + <code>Site · URL-only</code> / site name + <code>Change ▾</code>. New second row inside the card: <strong>Browse all 132 supported sites</strong> → <code>Open</code>.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Platform picker modal</div>
+        <div>Title <code>Select Platform</code>, subtitle “20 supported platforms &amp; custom stream URLs”, search “Filter platforms…”, 21 rows (20 presets + Custom URL), Cancel.</div>
+        <div>Subtitle becomes “20 quick presets &amp; custom stream URLs”; new top action <strong>Browse all 132 supported sites</strong> → <code>Discover</code>; search, all 21 rows and Cancel stay unchanged.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Input caption &amp; placeholder</div>
+        <div>Preset: <code>{name} Channel / Identifier</code> + preset placeholder. Custom: <code>Stream URL</code> + <code>https://example.com/live/stream.m3u8</code>.</div>
+        <div>Presets and Custom unchanged. Long-tail: <code>{site} page URL</code>, placeholder <code>Paste a link from {domain}</code>, helper line lists all supported domains and warns on invalid or mismatched hosts (preview still allowed for valid <code>http(s)</code> URLs).</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">URL resolution</div>
+        <div><code>resolvedUrl</code>: trim input; if it starts with <code>http(s)://</code> use it; YouTube gets a leading <code>@</code> when needed; otherwise <code>urlTemplate.replace("{identifier}", …)</code>. Custom uses raw input.</div>
+        <div>Presets and Custom keep the exact same rules. Long-tail never invents a template: it accepts the pasted <code>http(s)://</code> URL as-is; empty or non-URL input keeps Preview disabled.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Target URL card</div>
+        <div>Shown when <code>resolvedUrl</code> is not blank and preset ≠ Custom.</div>
+        <div>Unchanged for presets. Hidden for URL-only sites (it would only repeat the input) and for Custom (already hidden).</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Constraint callout</div>
+        <div>No catalog metadata exists in the UI today.</div>
+        <div>New compact callouts under the selector card when the selected catalog site has notes: <strong>Browser required</strong> (Kick, Twitch), <strong>Sign-in</strong> (8 plugins), <strong>Region</strong> (49 plugins). Labels/warnings only in v1; they do not disable Preview.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Preview, preview result &amp; save</div>
+        <div><code>Preview Stream</code> / <code>Resolving…</code>; <code>+ Add</code> / <code>★ Saved</code>; status line; <code>Preview Result</code>; <code>StreamErrorCard</code> or <code>StreamMetadataCard</code>; <code>+ Save to My List</code> / <code>★ Saved in My List</code>; <code>Play Now</code> when online + direct playable.</div>
+        <div><strong>Unchanged.</strong> Same <code>onPreview</code>, <code>onSaveFavorite</code>, <code>onPlayUrl</code> callbacks; same engine call <code>resolveDetails(targetUrl, "{}", "all")</code>; same cards, buttons and snackbar messages.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Navigation &amp; state</div>
+        <div>Tabs: Home, My List, Add, Settings. Overlays: Player, Privacy, Terms. <code>AddScreen</code> owns local <code>selectedPreset</code>; preview state lives in <code>AppContent</code>.</div>
+        <div>Add a pushed Discover route/overlay (opened from Add card, picker modal, or Home empty state). Back returns to origin. “Use this site” closes Discover, sets <code>activeTab = ADD</code>, passes the catalog site/preset, and clears stale <code>previewResult</code>. Add accepts an initial selection.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Engine / Python</div>
+        <div>No plugin-catalog endpoint. <code>resolve_details</code> already resolves every built-in plugin through <code>session.resolve_url(url)</code>. <code>EngineResult.platform</code> is derived from the URL via <code>extract_platform_from_url</code> (~20 hardcoded domains, otherwise first host label).</div>
+        <div>v1 needs <strong>no Python change</strong> to play long-tail URLs. Optional follow-up: return the resolved Streamlink plugin id in <code>EngineResult</code> (fixes labels/colours like <code>ardmediathek</code> vs <code>ard_mediathek</code>) and/or expose runtime plugin metadata to verify the pinned catalog.</div>
+      </div>
+      <div class="diff-row" role="row">
+        <div class="diff-cell-name">Catalog data</div>
+        <div>20 platform presets in <code>FULL_PRESET_PLATFORMS</code> + Custom URL, plus small domain/colour maps (~20 entries) in Kotlin/Python.</div>
+        <div>Generated, committed catalog of 132 Streamlink 8.6.3 plugins in <code>:shared</code>: <code>id</code>, display name, description, domains, types, region, account, browser, notes, CLI arguments, metadata fields, accent. Build-time script; offline on device.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ CATALOG SNAPSHOT ============================ -->
+  <section class="section-block" aria-label="Catalog snapshot">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Data behind the demo</p>
+        <h2>Streamlink 8.6.3 catalog snapshot</h2>
+        <p class="section-sub">Parsed from the pinned Streamlink 8.6.3 plugin docs (https://streamlink.github.io/plugins.html). Every row and detail sheet in this demo is driven by this data.</p>
+      </div>
+    </div>
+    <div class="fact-grid">
+      <article class="fact-card">
+        <h3>Coverage</h3>
+        <ul>
+          <li><strong>132</strong> built-in plugins across <strong>221</strong> URL entries; <strong>35</strong> plugins list multiple domains (Zattoo lists 14, Albavision 13).</li>
+          <li><strong>130</strong> support live: 60 live-only + 70 live &amp; VOD.</li>
+          <li><strong>72</strong> support VOD: 70 live &amp; VOD + 2 VOD-only (<code>delfi</code>, <code>googledrive</code>).</li>
+          <li>Direct HLS/DASH links still belong under Custom URL; they are protocols, not plugins.</li>
+        </ul>
+      </article>
+      <article class="fact-card">
+        <h3>Requirements &amp; notes</h3>
+        <ul>
+          <li><strong>Browser required (2):</strong> <code>kick</code> — JS challenge for Kick API; <code>twitch</code> — new client-integrity token.</li>
+          <li><strong>Account (8):</strong> Clubbing TV, Nico Live, PIA LIVE STREAM, Steam, TF1, USTVNow, WWE Network, YuppTV.</li>
+          <li><strong>Region (49)</strong> across 32 distinct values, e.g. ARD Mediathek (Germany), NRK (Norway), BBC iPlayer (United Kingdom).</li>
+          <li><strong>Notes (12)</strong>, e.g. YouTube: “VOD content and protected videos are not supported”.</li>
+        </ul>
+      </article>
+      <article class="fact-card">
+        <h3>Extra plugin metadata</h3>
+        <ul>
+          <li><strong>18</strong> plugins expose CLI plugin options (<code>--twitch-low-latency</code>, <code>--kick-low-latency</code>, <code>--steam-email</code>, …). Listed for reference in the detail sheet; no options UI is added in v1.</li>
+          <li><strong>65</strong> plugins list metadata fields (<code>id</code>, <code>author</code>, <code>category</code>, <code>title</code>) shown as a compact line in the detail sheet.</li>
+          <li>Search indexes name, plugin id, domains, description and region. Filter counts are exact: All 132, Live 130, VOD 72, No sign-in 124, Regional 49, Browser 2.</li>
+        </ul>
+      </article>
+      <article class="fact-card">
+        <h3>Reconciling the 20 presets</h3>
+        <ul>
+          <li><strong>17</strong> quick-preset keys match a built-in plugin id directly: twitch, youtube, tiktok, kick, facebook, bigo, dailymotion, vimeo, steam, bilibili, huya, picarto, vk, dlive, goodgame, abematv, aloula.</li>
+          <li><code>youtu-be</code> is a second template for the <code>youtube</code> plugin (already supported domain).</li>
+          <li><code>instagram</code> and <code>trovo</code> are not built-in Streamlink 8.6.3 plugins; they stay as quick presets in the picker but are not claimed as catalog plugins. Custom URL is not a site.</li>
+          <li>Decision to confirm: keep those 3 exceptional presets as-is (shown here), or later clean them up / mark them legacy.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============================ FLOW ============================ -->
+  <section class="section-block" aria-label="Screen flow">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Flow &amp; navigation</p>
+        <h2>How the screens connect</h2>
+        <p class="section-sub">Discover is an overlay/pushed screen so the floating 4-tab bar stays unchanged. A fifth bottom tab was considered and intentionally not required for v1.</p>
+      </div>
+    </div>
+    <div class="flow-diagram" aria-label="Screen flow diagram">
+      <div class="flow-node flow-source">
+        <span class="flow-kicker">Entry points</span>
+        <strong>Add Stream</strong>
+        <span>selector card → “Browse all 132”</span>
+        <span>picker modal → “Discover”</span>
+        <span>Home empty state → “Browse sites”</span>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-node flow-accent">
+        <span class="flow-kicker">New screen</span>
+        <strong>Discover</strong>
+        <span>search · filter chips · list</span>
+        <span>tap row → site detail sheet</span>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-node">
+        <span class="flow-kicker">Action</span>
+        <strong>Use this site</strong>
+        <span>close overlay · activeTab = ADD</span>
+        <span>pass preset key or catalog site id</span>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-split">
+        <div class="flow-node flow-branch">
+          <span class="flow-kicker">Preset branch</span>
+          <strong>Add Stream · preset mode</strong>
+          <span>identifier template · Target URL card</span>
+          <span>same behavior as today</span>
+        </div>
+        <div class="flow-node flow-branch">
+          <span class="flow-kicker">Catalog branch</span>
+          <strong>Add Stream · URL-only mode</strong>
+          <span>paste page URL · domain helper</span>
+          <span>constraint callouts · no Target URL card</span>
+        </div>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-node flow-end">
+        <span class="flow-kicker">Existing flow, unchanged</span>
+        <strong>Preview Stream → Preview Result</strong>
+        <span><code>resolve_details(url)</code> → StreamMetadataCard / StreamErrorCard</span>
+        <span>Save to My List · Play Now · Player overlay</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ DECISIONS ============================ -->
+  <section class="section-block section-last" aria-label="Open decisions">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Before implementation</p>
+        <h2>Decisions still worth settling</h2>
+      </div>
+    </div>
+    <div class="decision-grid">
+      <div class="decision-card">
+        <span class="decision-num">1</span>
+        <h3>Navigation</h3>
+        <p>Keep Discover as a pushed screen/overlay (shown) or promote it to a fifth tab? The current floating bar is balanced around four tabs and a raised Add circle; an overlay avoids reworking that bar.</p>
+      </div>
+      <div class="decision-card">
+        <span class="decision-num">2</span>
+        <h3>Catalog source</h3>
+        <p>Generate and commit the catalog from pinned Streamlink 8.6.3 metadata/docs (recommended, offline, version-tested) or read plugin metadata at runtime from Python? Runtime list has no descriptions/types/regions without extra parsing.</p>
+      </div>
+      <div class="decision-card">
+        <span class="decision-num">3</span>
+        <h3>Constraint behavior</h3>
+        <p>Show browser/sign-in/region as labels and warnings without blocking Preview (shown), or block/disable sites known to need a web browser (Kick, Twitch) with a clearer explanation?</p>
+      </div>
+      <div class="decision-card">
+        <span class="decision-num">4</span>
+        <h3>Legacy presets &amp; engine polish</h3>
+        <p>Keep Instagram/Trovo presets as-is? And in v1 should <code>EngineResult.platform</code> stay URL-derived, or gain the resolved Streamlink plugin id so long-tail preview labels/colours are accurate?</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <span>Static HTML/CSS demo · no network requests · catalog generated from Streamlink 8.6.3 docs</span>
+    <span>Source docs: <a href="https://streamlink.github.io/plugins.html" target="_blank" rel="noreferrer">streamlink.github.io/plugins.html</a></span>
+  </footer>
+</div>
+
+<script src="discover-catalog.js"></script>
+<script src="discover-demo.js"></script>
+</body>
+</html>
