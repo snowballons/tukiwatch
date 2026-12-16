@@ -59,7 +59,7 @@ import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
  * Quick-setup sites open an existing preset template; long-tail sites open
  * Add Stream in URL-only mode with no invented template.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DiscoverScreen(
     onUseSite: (SupportedSite) -> Unit,
@@ -106,12 +106,12 @@ fun DiscoverScreen(
                 modifier = Modifier.padding(vertical = 4.dp),
             )
 
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 SiteFilter.entries.forEach { option ->
                     val count = SiteCatalog.filterCounts[option] ?: 0
