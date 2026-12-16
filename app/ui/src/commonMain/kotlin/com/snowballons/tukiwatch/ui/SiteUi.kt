@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -114,6 +116,8 @@ fun SiteConstraintCallouts(
     val hasAny = site.requiresBrowser || site.requiresSignIn || site.isRegional
     if (!hasAny) return
     val scheme = MaterialTheme.colorScheme
+    val uriHandler = LocalUriHandler.current
+    val siteUrl = site.primaryDomain.takeIf { it.isNotBlank() }?.let { "https://$it" }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -123,9 +127,14 @@ fun SiteConstraintCallouts(
             SiteCallout(
                 icon = TukiIcons.Warning,
                 title = "Browser required",
-                body = requirement,
+                body = "$requirement TukiWatch cannot run browser automation, so " +
+                    "playback may fail. Preview is still available.",
                 container = scheme.errorContainer.copy(alpha = 0.55f),
                 content = scheme.onErrorContainer,
+                actionLabel = siteUrl?.let { "Open ${site.primaryDomain}" },
+                onAction = siteUrl?.let { url ->
+                    { runCatching { uriHandler.openUri(url) } }
+                },
             )
         }
         site.account?.let { requirement ->
@@ -156,6 +165,8 @@ private fun SiteCallout(
     body: String,
     container: Color,
     content: Color,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -174,7 +185,10 @@ private fun SiteCallout(
                 .padding(top = 1.dp)
                 .size(18.dp),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
@@ -186,6 +200,18 @@ private fun SiteCallout(
                 style = MaterialTheme.typography.bodySmall,
                 color = content,
             )
+            if (actionLabel != null && onAction != null) {
+                TextButton(
+                    onClick = onAction,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                ) {
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
         }
     }
 }
