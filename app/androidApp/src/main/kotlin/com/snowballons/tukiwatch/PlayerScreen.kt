@@ -161,6 +161,17 @@ fun FullPlayerScreen(
     // full-bleed — it is just a small window over the app.
     val fullBleed = (isFullscreen || isInPip) && !minimized
 
+    /** Applies immersive mode to the current window. Safe to call repeatedly. */
+    fun applyImmersiveBars() {
+        activity?.window?.let { win ->
+            WindowInsetsControllerCompat(win, win.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+    }
+
     /** Hides system bars and locks landscape for a true fullscreen experience. */
     fun enterFullscreen() {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -171,11 +182,19 @@ fun FullPlayerScreen(
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                 }
             }
-            WindowInsetsControllerCompat(win, win.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
+        }
+        applyImmersiveBars()
+    }
+
+    // The first hide request can land before the window has focus, and a
+    // focus change (dialog, transient bar swipe) can bring the bars back.
+    // Re-apply immersion whenever fullscreen is active or the window resumes
+    // focus while fullscreen is still on.
+    LaunchedEffect(isFullscreen) {
+        if (isFullscreen) {
+            applyImmersiveBars()
+            delay(120)
+            applyImmersiveBars()
         }
     }
 
@@ -239,7 +258,7 @@ fun FullPlayerScreen(
         ?.takeIf { it.isNotBlank() && it.lowercase() != "live" && it.lowercase() != "video" }
         ?: StreamUtils.deriveStreamerName(controller.url)
 
-    DisposableEffect(lifecycle, vm, backgroundPlayback, isInPip, streamerName, streamMetadata) {
+    DisposableEffect(lifecycle, vm, backgroundPlayback, isInPip, isFullscreen, streamerName, streamMetadata) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> {
@@ -260,6 +279,7 @@ fun FullPlayerScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     playerView?.onResume()
                     vm.onResumeForeground()
+                    if (isFullscreen) applyImmersiveBars()
                     handingOff = false
                 }
                 else -> {}
@@ -357,12 +377,15 @@ fun FullPlayerScreen(
         val headerHeight = if (fullBleed) 0.dp else 56.dp
         val videoTop = if (fullBleed) 0.dp else statusBarTop + headerHeight
         val idealVideoHeight = maxWidth * 9f / 16f
-        // Clamp so a landscape viewport never pushes the video past the bottom.
+        // Full-bleed (fullscreen and PiP) fits the video to the viewport and
+        // centres it vertically, so a portrait screen letterboxes evenly
+        // instead of pinning the picture to the top edge.
         val videoHeight = if (fullBleed) {
-            maxHeight
+            minOf(maxHeight, idealVideoHeight)
         } else {
             minOf(idealVideoHeight, (maxHeight - videoTop).coerceAtLeast(0.dp))
         }
+        val videoBaseY = if (fullBleed) (maxHeight - videoHeight) / 2 else videoTop
         val infoTop = videoTop + videoHeight
         val infoHeight = (maxHeight - infoTop).coerceAtLeast(0.dp)
 
@@ -382,7 +405,7 @@ fun FullPlayerScreen(
             label = "videoX",
         )
         val videoY by animateDpAsState(
-            targetValue = if (minimized) miniCardY else videoTop,
+            targetValue = if (minimized) miniCardY else videoBaseY,
             animationSpec = slideSpec,
             label = "videoY",
         )
@@ -560,7 +583,13 @@ fun FullPlayerScreen(
         }
 
         if (isFullscreen && !isInPip && !minimized) {
-            // Immersive chrome floats over the video instead of taking layout space.
+            // Immersive chrome floats over the video instead of taking layout
+            // space. Keep a minimum top inset: hidden system bars report 0 insets
+            // until they are shown transiently, and the clock must never draw on
+            // top of the header controls.
+            val safeTop = WindowInsets.safeDrawing
+                .asPaddingValues()
+                .calculateTopPadding()
             PlayerHeader(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -571,10 +600,9 @@ fun FullPlayerScreen(
                         )
                     )
                     .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(
-                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal
-                        )
-                    ),
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
+                    )
+                    .padding(top = maxOf(safeTop, 24.dp)),
                 streamerName = streamerName,
                 platform = platform,
                 platformColor = platformColor,
