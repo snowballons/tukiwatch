@@ -120,7 +120,7 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${liveStreams.size} channels live",
+                    text = "${StreamUtils.countLabel(liveStreams.size, "channel")} live",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -116,7 +116,7 @@ fun LibraryScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${streams.size} channels ($liveCount live)",
+                    text = "${StreamUtils.countLabel(streams.size, "channel")} ($liveCount live)",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

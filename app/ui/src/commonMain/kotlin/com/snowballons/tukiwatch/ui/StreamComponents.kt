@@ -261,9 +261,9 @@ fun StreamMetadataCard(
                 result.title ?: "Untitled stream",
                 style = MaterialTheme.typography.titleMedium,
             )
-            result.author?.let {
-                Text("by $it", style = MaterialTheme.typography.bodyMedium)
-            }
+            result.author
+                ?.takeIf { StreamUtils.isMeaningfulAuthor(it) }
+                ?.let { Text("by $it", style = MaterialTheme.typography.bodyMedium) }
             val details = listOfNotNull(
                 result.category,
                 result.streamTypes?.takeIf { it.isNotEmpty() }?.joinToString(" + "),

@@ -65,6 +65,8 @@ fun StreamCard(
     val platformColor = PlatformColors.platformColor(stream.platform)
     val liveColor = LocalTukiPalette.current.live
     val titleText = stream.titleText()
+    // Avoid printing the same words twice when the title and name match.
+    val showTitle = titleText.isNotBlank() && !titleText.equals(stream.streamerName, ignoreCase = true)
     val contentPad = if (compact) 8.dp else 12.dp
     val badgePad = if (compact) 6.dp else 8.dp
 
@@ -163,15 +165,17 @@ fun StreamCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = titleText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = if (compact) 1 else 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (showTitle) {
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = titleText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = if (compact) 1 else 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
 
                     trailing?.let {
@@ -213,6 +217,7 @@ fun StreamRowCard(
 ) {
     val platformColor = PlatformColors.platformColor(stream.platform)
     val titleText = stream.titleText()
+    val showTitle = titleText.isNotBlank() && !titleText.equals(stream.streamerName, ignoreCase = true)
 
     Card(
         modifier = modifier
@@ -274,14 +279,16 @@ fun StreamRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = titleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (showTitle) {
+                    Text(
+                        text = titleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (stream.status == STATUS_ERROR) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 val metaParts = listOfNotNull(
                     stream.platform?.uppercase(),
                     stream.category?.takeIf { it.isNotBlank() },

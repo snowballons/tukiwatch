@@ -61,6 +61,26 @@ object StreamUtils {
         return chosen.removePrefix("@").ifBlank { "Stream" }
     }
 
+    /** "1 channel" / "2 channels" — keeps counts grammatical everywhere. */
+    fun countLabel(count: Int, singular: String, plural: String = "${singular}s"): String =
+        "$count ${if (count == 1) singular else plural}"
+
+    /**
+     * True when an engine-supplied author looks like a real channel name, not
+     * a placeholder word or a filename/URL tail (for example "x36xhzz.m3u8").
+     */
+    fun isMeaningfulAuthor(author: String?): Boolean {
+        val trimmed = author?.trim().orEmpty()
+        if (trimmed.isEmpty()) return false
+        if (trimmed.lowercase() in setOf("live", "video", "stream", "online")) return false
+        if (trimmed.contains('/') || trimmed.startsWith("http", ignoreCase = true)) return false
+        if (trimmed.contains('.')) {
+            val extension = trimmed.substringAfterLast('.')
+            if (extension.length in 2..5 && extension.all { it.isLetterOrDigit() }) return false
+        }
+        return true
+    }
+
     /**
      * Detects well-known streaming platforms from URL hostname.
      */

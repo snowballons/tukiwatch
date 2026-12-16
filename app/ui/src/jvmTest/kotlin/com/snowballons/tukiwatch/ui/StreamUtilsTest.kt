@@ -2,6 +2,8 @@ package com.snowballons.tukiwatch.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class StreamUtilsTest {
 
@@ -47,5 +49,23 @@ class StreamUtilsTest {
         assertEquals("Twitch", StreamUtils.detectPlatform("https://www.twitch.tv/ninja"))
         assertEquals("YouTube", StreamUtils.detectPlatform("https://youtu.be/dQw4w9WgXcQ"))
         assertEquals("Kick", StreamUtils.detectPlatform("https://kick.com/xqc"))
+    }
+
+    @Test
+    fun countLabelPluralizesCorrectly() {
+        assertEquals("0 channels", StreamUtils.countLabel(0, "channel"))
+        assertEquals("1 channel", StreamUtils.countLabel(1, "channel"))
+        assertEquals("2 channels", StreamUtils.countLabel(2, "channel"))
+    }
+
+    @Test
+    fun meaningfulAuthorRejectsPlaceholdersAndFileNames() {
+        assertFalse(StreamUtils.isMeaningfulAuthor(null))
+        assertFalse(StreamUtils.isMeaningfulAuthor("  "))
+        assertFalse(StreamUtils.isMeaningfulAuthor("live"))
+        assertFalse(StreamUtils.isMeaningfulAuthor("x36xhzz.m3u8"))
+        assertFalse(StreamUtils.isMeaningfulAuthor("example.com/channel"))
+        assertTrue(StreamUtils.isMeaningfulAuthor("LofiGirl"))
+        assertTrue(StreamUtils.isMeaningfulAuthor("xQc"))
     }
 }
