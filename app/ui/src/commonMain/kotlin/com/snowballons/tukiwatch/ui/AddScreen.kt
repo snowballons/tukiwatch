@@ -191,9 +191,7 @@ fun AddScreen(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Choose from $QUICK_PRESET_COUNT quick presets " +
-                    "(${SiteCatalog.quickSites.size} match Discover sites), " +
-                    "browse ${SiteCatalog.sites.size} supported sites, or enter a direct URL",
+                text = "Choose a platform, browse supported sites, or enter a stream URL.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

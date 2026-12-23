@@ -57,7 +57,7 @@ fun resolveAddUrlState(
         return when {
             matched != null -> AddUrlState(
                 resolvedUrl = trimmed,
-                helper = "Host matches $matched. Streamlink resolves this page with the ${urlOnlySite.id} plugin.",
+                helper = "Link matches $matched. Tap Preview to check it.",
                 helperTone = AddHelperTone.GOOD,
                 showTargetCard = false,
                 isUrlOnly = true,
@@ -93,7 +93,7 @@ fun resolveAddUrlState(
     return AddUrlState(
         resolvedUrl = resolvedUrl,
         helper = if (isCustom) {
-            "Direct stream URL (HLS/DASH) or a page URL. The engine resolves it through Streamlink."
+            "Paste a direct stream link or a page link. Tap Preview to check it."
         } else {
             null
         },

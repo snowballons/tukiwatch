@@ -52,7 +52,7 @@ class AddModeTest {
         assertFalse(state.isUrlOnly)
         assertEquals(AddHelperTone.NEUTRAL, state.helperTone)
         assertNotNull(state.helper)
-        assertTrue(state.helper.contains("Direct stream URL"))
+        assertTrue(state.helper.contains("direct stream link"))
     }
 
     @Test
@@ -99,7 +99,7 @@ class AddModeTest {
         assertFalse(state.showTargetCard)
         assertEquals(AddHelperTone.GOOD, state.helperTone)
         assertEquals(
-            "Host matches ardmediathek.de. Streamlink resolves this page with the ard_mediathek plugin.",
+            "Link matches ardmediathek.de. Tap Preview to check it.",
             state.helper,
         )
 
@@ -135,7 +135,7 @@ class AddModeTest {
         assertTrue(state.isUrlOnly)
         assertEquals(stream.url, state.resolvedUrl)
         assertEquals(AddHelperTone.GOOD, state.helperTone)
-        assertTrue(state.helper?.contains("ard_mediathek") == true)
+        assertTrue(state.helper?.contains("ardmediathek.de") == true)
     }
 
     @Test

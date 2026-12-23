@@ -42,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,65 +141,6 @@ fun DiscoverScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val heading = when {
-                    trimmedQuery.isNotEmpty() -> "Matches for \"$trimmedQuery\""
-                    filter != SiteFilter.ALL -> filter.heading
-                    else -> SiteFilter.ALL.heading
-                }
-                Text(
-                    text = heading,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (isDefaultView) {
-                        "${SiteCatalog.sites.size} sites"
-                    } else {
-                        "${results.size} of ${SiteCatalog.sites.size} sites"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = TukiIcons.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(top = 1.dp)
-                        .size(16.dp),
-                )
-                Text(
-                    text = "Quick setup sites open an Add Stream preset ($QUICK_PRESET_COUNT presets in " +
-                        "total; ${SiteCatalog.quickSites.size} match catalog sites). " +
-                        "${SiteCatalog.constantSites.size} sites have fixed live URLs for one-tap add. " +
-                        "Everything else opens Add Stream in URL-only mode. Tap a site for details.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -208,6 +148,70 @@ fun DiscoverScreen(
                 contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                item(key = "discover-header") {
+                    Column(
+                        modifier = Modifier.padding(bottom = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val heading = when {
+                                trimmedQuery.isNotEmpty() -> "Matches for \"$trimmedQuery\""
+                                filter != SiteFilter.ALL -> filter.heading
+                                else -> SiteFilter.ALL.heading
+                            }
+                            Text(
+                                text = heading,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isDefaultView) {
+                                    "${SiteCatalog.sites.size} sites"
+                                } else {
+                                    "${results.size} of ${SiteCatalog.sites.size} sites"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = TukiIcons.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(top = 1.dp)
+                                    .size(16.dp),
+                            )
+                            Text(
+                                text = "Tap a site for details. Choose Add to open it in Add Stream, " +
+                                    "then preview it or save it to My List.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
                 if (results.isEmpty()) {
                     item(key = "empty") {
                         DiscoverEmptyState(
@@ -476,8 +480,8 @@ private fun DiscoverEmptyState(
             color = scheme.onSurface,
         )
         Text(
-            text = "Nothing in the Streamlink ${SiteCatalog.STREAMLINK_VERSION} catalog matches " +
-                "this search and filter. Try a site name, plugin id or domain like twitch.tv.",
+            text = "Nothing matches this search and filter. " +
+                "Try a site name or domain like twitch.tv.",
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -524,7 +528,7 @@ private fun SiteDetailSheet(
                     color = scheme.onSurface,
                 )
                 Text(
-                    text = "Streamlink plugin id · ${site.id}",
+                    text = site.primaryDomain,
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                 )
@@ -605,7 +609,7 @@ private fun SiteDetailSheet(
                     if (site.constantStreams.size == 1) "Constant stream" else "Constant streams",
                 )
                 Text(
-                    text = "Tap Add to save and resolve the fixed live URL.",
+                    text = "Tap Add to open it in Add Stream.",
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                 )
@@ -660,7 +664,7 @@ private fun SiteDetailSheet(
 
         if (site.notes.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SheetSectionTitle("Streamlink notes")
+                SheetSectionTitle("Notes")
                 site.notes.forEach { note ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -679,92 +683,11 @@ private fun SiteDetailSheet(
             }
         }
 
-        if (site.arguments.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SheetSectionTitle("Streamlink CLI plugin options")
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    site.arguments.forEach { argument ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(scheme.surfaceVariant.copy(alpha = 0.45f))
-                                .padding(horizontal = 7.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                text = argument,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = FontFamily.Monospace,
-                                ),
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = "Reference only — TukiWatch does not expose plugin options UI in v1.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        if (site.metadata.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SheetSectionTitle("Streamlink metadata fields")
-                Text(
-                    text = site.metadata.joinToString(", "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(scheme.primaryContainer.copy(alpha = 0.35f))
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            if (quickPreset != null) {
-                Text(
-                    text = "In Add Stream · quick preset",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                )
-                Text(
-                    text = "Opens preset mode with template ${quickPreset.urlTemplate}. " +
-                        "The existing identifier field, Target URL card and preview behavior stay unchanged.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            } else {
-                Text(
-                    text = "In Add Stream · URL-only",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
-                )
-                Text(
-                    text = "No template is invented. Add shows \"${site.name} page URL\"; " +
-                        "paste a page link from one of the supported domains and Preview resolves it " +
-                        "with Streamlink's ${site.id} plugin.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-        }
-
         Button(
             onClick = onUseSite,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Use this site in Add Stream →")
+            Text("Open in Add Stream →")
         }
         TextButton(
             onClick = onClose,

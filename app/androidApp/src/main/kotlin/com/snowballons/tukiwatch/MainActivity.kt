@@ -701,12 +701,10 @@ fun AppContent(
                                         activeTab = MainTab.ADD
                                     },
                                     onAddConstant = { site, stream ->
-                                        libraryVm.addFavorite(stream.label, stream.url)
                                         pendingAddSiteId = site.id
                                         pendingAddUrl = stream.url
                                         previewResult = null
                                         activeTab = MainTab.ADD
-                                        previewTarget(stream.url)
                                     },
                                 )
                             }
