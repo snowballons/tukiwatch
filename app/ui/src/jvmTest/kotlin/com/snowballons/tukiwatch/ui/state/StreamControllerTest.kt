@@ -4,6 +4,8 @@ import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.StreamEngine
 import com.snowballons.tukiwatch.StreamItem
 import com.snowballons.tukiwatch.StreamStatus
+import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
+import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
@@ -36,11 +38,13 @@ class StreamControllerTest {
         engine: StreamEngine,
         player: FakePlayer = FakePlayer(),
         now: () -> Long = { 0L },
+        offline: () -> Boolean = { false },
     ) = StreamController(
         engine = engine,
         player = player,
         scope = CoroutineScope(Dispatchers.Unconfined),
         nowMs = now,
+        isOffline = offline,
     )
 
     @Test
@@ -102,6 +106,48 @@ class StreamControllerTest {
         assertTrue(c.status.startsWith("Error no_plugin"))
         assertNotNull(c.errorDetails)
         assertNull(c.selected)
+    }
+
+    @Test
+    fun offlinePreflightSkipsEngineAndShowsFriendlyError() {
+        val engine = FakeEngine(online(h264))
+        val player = FakePlayer()
+        val c = controller(engine, player, offline = { true })
+
+        c.resolveAndPlay("https://www.twitch.tv/x")
+
+        assertEquals(0, engine.resolveCalls)
+        assertTrue(player.played.isEmpty())
+        assertFalse(c.extracting)
+        assertEquals(OFFLINE_MESSAGE, c.status)
+        assertEquals(NETWORK_ERROR_CLASS, c.errorDetails?.errorClass)
+        assertEquals(OFFLINE_MESSAGE, c.errorDetails?.message)
+    }
+
+    @Test
+    fun engineExceptionClearsExtractingAndShowsError() {
+        val engine = FakeEngine(online(h264)).apply {
+            failure = IllegalStateException("bridge died")
+        }
+        val c = controller(engine)
+
+        c.resolveAndPlay("https://example.com/stream")
+
+        assertFalse(c.extracting)
+        assertTrue(c.status.startsWith("Error unexpected"))
+        assertTrue(c.errorDetails?.message.orEmpty().contains("bridge died"))
+    }
+
+    @Test
+    fun networkPlayerFailureShowsOfflineError() {
+        val c = controller(FakeEngine(online(h264)))
+        c.resolveAndPlay("https://www.twitch.tv/x")
+
+        c.onPlayerFailure(PlayerFailure.NETWORK, "CONNECTION_FAILED")
+
+        assertEquals(OFFLINE_MESSAGE, c.status)
+        assertEquals(NETWORK_ERROR_CLASS, c.errorDetails?.errorClass)
+        assertNull(c.playerError)
     }
 
     @Test
@@ -238,6 +284,7 @@ class StreamControllerTest {
 
     private class FakeEngine(var result: EngineResult) : StreamEngine {
         var resolveCalls = 0
+        var failure: Throwable? = null
 
         override suspend fun listStreams(
             url: String,
@@ -251,6 +298,7 @@ class StreamControllerTest {
             wanted: String,
         ): EngineResult {
             resolveCalls++
+            failure?.let { throw it }
             return result
         }
 
