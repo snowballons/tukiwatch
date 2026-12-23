@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.net
 
+import com.snowballons.tukiwatch.ErrorDetails
+
 /**
  * Port of `app/src/lib/networkErrors.ts`: tells "no internet" apart from server
  * or app errors so screens show the offline UI with a retry affordance.
@@ -11,6 +13,7 @@ package com.snowballons.tukiwatch.net
  */
 
 const val OFFLINE_MESSAGE = "No internet connection. Check your connection and try again."
+const val OFFLINE_TITLE = "No internet connection"
 
 /** `error_details.error_class` value the engine uses for transport failures. */
 const val NETWORK_ERROR_CLASS = "network"
@@ -35,8 +38,10 @@ private val NETWORK_MESSAGE_HINTS = listOf(
     "network is unreachable",
     "no route to host",
     "timed out",
+    "timeout",
+    "connection error",
+    "eof occurred",
     "remote end closed connection",
-    "certificate verify failed",
 )
 
 /**
@@ -46,17 +51,53 @@ private val NETWORK_MESSAGE_HINTS = listOf(
  * EHOSTUNREACH/ENETUNREACH/EPIPE → SocketException, ERR_NETWORK → IOException).
  */
 private val NETWORK_EXCEPTION_NAMES = setOf(
-    "IOException",
     "SocketException",
     "SocketTimeoutException",
-    "InterruptedIOException",
     "UnknownHostException",
     "ConnectException",
     "NoRouteToHostException",
     "PortUnreachableException",
-    "SSLException",
-    "SSLHandshakeException",
 )
+
+/** Structured offline details shared by the engine, preview, player and liveness. */
+fun networkErrorDetails(message: String = OFFLINE_MESSAGE): ErrorDetails = ErrorDetails(
+    type = "plugin_error",
+    error = OFFLINE_TITLE,
+    message = message,
+    reason = "The device has no internet connection, or the host could not be reached.",
+    alternative = "Check your connection and try again.",
+    errorClass = NETWORK_ERROR_CLASS,
+)
+
+fun ErrorDetails.isOfflineError(deviceOffline: Boolean = false): Boolean =
+    deviceOffline || errorClass == NETWORK_ERROR_CLASS
+
+/** Short heading for error cards. Offline wins over the raw plugin text. */
+fun ErrorDetails.userTitle(deviceOffline: Boolean = false): String = when {
+    isOfflineError(deviceOffline) -> OFFLINE_TITLE
+    !error.isNullOrBlank() -> error
+    type == "no_plugin" -> "No plugin available for this URL"
+    type == "browser_required" -> "Browser required"
+    else -> "Stream error"
+}
+
+/** Human message: the single offline sentence, otherwise the engine message. */
+fun ErrorDetails.userMessage(deviceOffline: Boolean = false): String = when {
+    isOfflineError(deviceOffline) -> OFFLINE_MESSAGE
+    !message.isNullOrBlank() -> message
+    !reason.isNullOrBlank() -> reason
+    else -> "Could not resolve this stream."
+}
+
+/** Raw engine fields, kept for the optional Details section. */
+fun ErrorDetails.technicalText(): String = listOfNotNull(
+    type?.takeIf { it.isNotBlank() }?.let { "type: $it" },
+    errorClass?.takeIf { it.isNotBlank() }?.let { "class: $it" },
+    error?.takeIf { it.isNotBlank() }?.let { "error: $it" },
+    reason?.takeIf { it.isNotBlank() }?.let { "reason: $it" },
+    message?.takeIf { it.isNotBlank() }?.let { "message: $it" },
+    alternative?.takeIf { it.isNotBlank() }?.let { "hint: $it" },
+).joinToString("\n")
 
 fun isNetworkError(error: Throwable?): Boolean {
     var current: Throwable? = error

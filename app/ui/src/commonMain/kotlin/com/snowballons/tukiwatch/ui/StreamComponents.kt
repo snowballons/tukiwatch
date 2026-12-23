@@ -23,9 +23,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +47,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.ErrorDetails
+import com.snowballons.tukiwatch.net.isOfflineError
+import com.snowballons.tukiwatch.net.technicalText
+import com.snowballons.tukiwatch.net.userMessage
+import com.snowballons.tukiwatch.net.userTitle
 import com.snowballons.tukiwatch.liveness.LiveStream
 import com.snowballons.tukiwatch.liveness.STATUS_ERROR
 import com.snowballons.tukiwatch.liveness.STATUS_OFFLINE
@@ -369,7 +377,11 @@ fun StreamErrorCard(
     details: ErrorDetails,
     modifier: Modifier = Modifier,
     elapsedMs: Long? = null,
+    deviceOffline: Boolean = false,
+    onRetry: (() -> Unit)? = null,
 ) {
+    var showDetails by remember(details) { mutableStateOf(false) }
+    val offline = details.isOfflineError(deviceOffline)
     Card(
         modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -381,26 +393,53 @@ fun StreamErrorCard(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                details.error ?: details.type ?: "Error",
+                details.userTitle(deviceOffline),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
-            val tags = listOfNotNull(details.type, details.errorClass)
-                .joinToString(" · ")
-            if (tags.isNotBlank()) {
+            val message = details.userMessage(deviceOffline)
+            if (message.isNotBlank()) {
                 Text(
-                    tags,
-                    style = MaterialTheme.typography.labelSmall,
+                    message,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
-            details.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            details.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            details.alternative?.let {
-                Text(it, style = MaterialTheme.typography.labelMedium)
+            if (!offline) {
+                details.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                details.alternative?.let {
+                    Text(it, style = MaterialTheme.typography.labelMedium)
+                }
             }
             elapsedMs?.let {
                 Text("Failed after ${it}ms", style = MaterialTheme.typography.labelSmall)
+            }
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) {
+                    Text(
+                        text = "Retry",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            val raw = details.technicalText()
+            if (raw.isNotBlank()) {
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(
+                        text = if (showDetails) "Hide details" else "Details",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+                if (showDetails) {
+                    Text(
+                        raw,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
             }
         }
     }
@@ -431,7 +470,11 @@ fun FavoriteRow(
             // `error` is only meaningful for STATUS_ERROR; an offline row must
             // not read like a failure.
             val subtitle = row.title.ifBlank {
-                if (row.status == STATUS_ERROR) row.error.orEmpty() else ""
+                if (row.status == STATUS_ERROR) {
+                    row.errorDetails?.userMessage() ?: row.error.orEmpty()
+                } else {
+                    ""
+                }
             }
             if (subtitle.isNotBlank()) {
                 Text(

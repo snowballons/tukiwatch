@@ -33,6 +33,7 @@ import coil3.compose.AsyncImage
 import com.snowballons.tukiwatch.liveness.LiveStream
 import com.snowballons.tukiwatch.liveness.STATUS_ERROR
 import com.snowballons.tukiwatch.liveness.STATUS_ONLINE
+import com.snowballons.tukiwatch.net.userMessage
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 
@@ -40,7 +41,7 @@ private fun LiveStream.titleText(): String =
     if (status == STATUS_ONLINE && title.isNotBlank()) {
         title
     } else if (status == STATUS_ERROR) {
-        error ?: errorDetails?.message ?: "Stream error"
+        errorDetails?.userMessage() ?: error ?: "Stream error"
     } else {
         "Offline"
     }

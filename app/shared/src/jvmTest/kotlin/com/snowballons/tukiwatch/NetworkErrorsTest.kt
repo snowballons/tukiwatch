@@ -1,6 +1,13 @@
 package com.snowballons.tukiwatch
 
+import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
+import com.snowballons.tukiwatch.net.OFFLINE_TITLE
+import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.isNetworkError
+import com.snowballons.tukiwatch.net.isOfflineError
+import com.snowballons.tukiwatch.net.networkErrorDetails
+import com.snowballons.tukiwatch.net.userMessage
+import com.snowballons.tukiwatch.net.userTitle
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketException
@@ -9,6 +16,7 @@ import java.net.UnknownHostException
 import java.util.concurrent.CancellationException
 import javax.net.ssl.SSLHandshakeException
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -19,8 +27,42 @@ class NetworkErrorsTest {
         assertTrue(isNetworkError(UnknownHostException("no dns")))
         assertTrue(isNetworkError(ConnectException("refused")))
         assertTrue(isNetworkError(SocketException("unreachable")))
-        assertTrue(isNetworkError(IOException("closed")))
-        assertTrue(isNetworkError(SSLHandshakeException("tls")))
+        // Local I/O and TLS certificate errors are not "no internet".
+        assertFalse(isNetworkError(IOException("closed")))
+        assertFalse(isNetworkError(SSLHandshakeException("tls")))
+    }
+
+    @Test
+    fun parityHintsMatchPythonClassifier() {
+        assertTrue(isNetworkError(RuntimeException("Read Timeout")))
+        assertTrue(isNetworkError(RuntimeException("connection error while reading")))
+        assertTrue(isNetworkError(RuntimeException("EOF occurred in violation of protocol")))
+    }
+
+    @Test
+    fun errorDetailsPickFriendlyOfflineCopy() {
+        val details = networkErrorDetails()
+        assertTrue(details.isOfflineError())
+        assertEquals(NETWORK_ERROR_CLASS, details.errorClass)
+        assertEquals(OFFLINE_TITLE, details.userTitle())
+        assertEquals(OFFLINE_MESSAGE, details.userMessage())
+
+        val deviceOffline = ErrorDetails(type = "no_plugin", error = "No plugin")
+        assertFalse(deviceOffline.isOfflineError())
+        assertTrue(deviceOffline.isOfflineError(deviceOffline = true))
+        assertEquals(OFFLINE_MESSAGE, deviceOffline.userMessage(deviceOffline = true))
+    }
+
+    @Test
+    fun pluginErrorUsesEngineMessageForRows() {
+        val details = ErrorDetails(
+            type = "plugin_error",
+            error = "Failed to extract stream",
+            message = "stream went offline",
+            errorClass = "plugin_error",
+        )
+        assertEquals("Failed to extract stream", details.userTitle())
+        assertEquals("stream went offline", details.userMessage())
     }
 
     @Test
