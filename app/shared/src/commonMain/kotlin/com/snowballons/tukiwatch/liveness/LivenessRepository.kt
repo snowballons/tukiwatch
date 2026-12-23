@@ -7,6 +7,7 @@ import com.snowballons.tukiwatch.model.Favorite
 import com.snowballons.tukiwatch.db.FavoritesRepository
 import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.isNetworkError
+import com.snowballons.tukiwatch.net.networkErrorDetails
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -178,10 +179,6 @@ class LivenessRepository(
             return
         }
 
-        if (connectivity?.isOffline?.value == true) {
-            _tickDegraded.value = true
-            return
-        }
         if (favs.isEmpty()) {
             _streams.value = emptyList()
             _tickDegraded.value = false
@@ -191,6 +188,32 @@ class LivenessRepository(
 
         val stamp = nowMs()
         val currentStreams = _streams.value.associateBy { it.id }.toMutableMap()
+        if (connectivity?.isOffline?.value == true) {
+            // Keep last-known metadata, but every row is clearly offline. New
+            // favorites added while offline still get a visible row.
+            val details = networkErrorDetails()
+            _streams.value = favs.map { fav ->
+                val previous = currentStreams[fav.id]
+                LiveStream(
+                    id = fav.id,
+                    streamerName = fav.streamerName,
+                    url = fav.originalUrl,
+                    status = STATUS_OFFLINE,
+                    title = previous?.title.orEmpty(),
+                    author = previous?.author.orEmpty(),
+                    thumbnail = previous?.thumbnail.orEmpty(),
+                    category = previous?.category,
+                    streamId = previous?.streamId,
+                    platform = previous?.platform,
+                    viewerCount = previous?.viewerCount,
+                    error = null,
+                    errorDetails = details,
+                    fetchedAt = stamp,
+                )
+            }
+            _tickDegraded.value = true
+            return
+        }
         val rows = ArrayList<LiveStream>(favs.size)
         var sawNetworkFailure = false
 

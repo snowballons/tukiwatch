@@ -198,7 +198,36 @@ class LivenessRepositoryTest {
         generation = 1
         connectivity.set(true)
         liveness.refresh()
-        assertEquals("gen0", liveness.streams.value.single().title, "stale rows beat no rows")
+        val offlineRow = liveness.streams.value.single()
+        assertEquals("gen0", offlineRow.title, "stale rows beat no rows")
+        assertEquals(STATUS_OFFLINE, offlineRow.status)
+        assertEquals(NETWORK_ERROR_CLASS, offlineRow.errorDetails?.errorClass)
+        assertTrue(liveness.tickDegraded.value)
+    }
+
+    @Test
+    fun offlineTickShowsNewFavoritesAndMarksExistingRowsOffline() = runBlocking {
+        val connectivity = FakeConnectivity()
+        var sourceCalls = 0
+        val source = LivenessSource { url ->
+            sourceCalls++
+            StreamStatus(url = url, status = STATUS_ONLINE, title = "online title")
+        }
+        val (liveness, favorites) = repoWith(source, connectivity) {
+            it.addFavorite("A", "https://twitch.tv/a")
+        }
+        liveness.refresh()
+        assertEquals(1, sourceCalls)
+
+        connectivity.set(true)
+        favorites.addFavorite("B", "https://twitch.tv/b")
+        liveness.refresh()
+
+        val rows = liveness.streams.value
+        assertEquals(listOf("A", "B"), rows.map { it.streamerName })
+        assertTrue(rows.all { it.status == STATUS_OFFLINE })
+        assertTrue(rows.all { it.errorDetails?.errorClass == NETWORK_ERROR_CLASS })
+        assertEquals(1, sourceCalls, "offline tick must not call the network source")
         assertTrue(liveness.tickDegraded.value)
     }
 
