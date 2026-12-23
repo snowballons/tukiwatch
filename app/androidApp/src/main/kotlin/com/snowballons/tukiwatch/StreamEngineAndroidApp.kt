@@ -120,7 +120,24 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
             val raw = call<String>("check_status_bulk", urlsJson, optionsJson, maxWorkers.toString())
             json.decodeFromString<List<StreamStatus>>(raw)
         } catch (e: Exception) {
-            urls.map { checkStatus(it, optionsJson) }
+            // Do not retry every URL one by one when the bridge itself failed.
+            val message = "${e.javaClass.simpleName}: ${e.message}"
+            val details = ErrorDetails(
+                type = "unexpected",
+                error = "Unexpected error: ${e.message}",
+                message = message,
+                reason = "Kotlin/Python bridge failure",
+                alternative = null,
+                errorClass = if (isNetworkError(e)) NETWORK_ERROR_CLASS else "unexpected",
+            )
+            urls.map { url ->
+                StreamStatus(
+                    url = url,
+                    status = "error",
+                    error = message,
+                    errorDetails = details,
+                )
+            }
         }
     }
 }

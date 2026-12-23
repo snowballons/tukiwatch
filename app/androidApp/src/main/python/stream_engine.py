@@ -91,8 +91,6 @@ NETWORK_ERROR_KEYWORDS = (
     "timeout",
     "eof occurred",
     "remote end closed connection",
-    "ssl: certificate_verify_failed",
-    "certificate verify failed",
 )
 
 
@@ -540,12 +538,14 @@ def resolve_details(url: str, options_json: str = '{}', wanted: str = 'all') -> 
     try:
         session, reused = get_session(options_dict)
     except Exception as exc:
+        error_msg = f"session: {type(exc).__name__}: {exc}"
         return json.dumps({
             'status': 'error',
             'error': 'unexpected',
-            'message': f"session: {type(exc).__name__}: {exc}",
+            'message': error_msg,
             'original_url': url,
             'platform': platform,
+            'error_details': unexpected_error_details(error_msg),
         })
     session_ms = (time.perf_counter() - t0) * 1000.0
 

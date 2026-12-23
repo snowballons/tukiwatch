@@ -64,6 +64,19 @@ class TestNetworkErrorClassification:
         assert not stream_engine.is_network_error("stream went offline")
         assert not stream_engine.is_network_error("Unsupported URL")
 
+    def test_certificate_failure_is_not_network(self):
+        assert not stream_engine.is_network_error("SSLError: certificate verify failed")
+
+    def test_resolve_session_failure_has_error_details(self, monkeypatch):
+        def boom(*args, **kwargs):
+            raise RuntimeError("session broken")
+
+        monkeypatch.setattr(stream_engine, "get_session", boom)
+        parsed = json.loads(stream_engine.resolve_details("https://example.com/live"))
+        assert parsed["status"] == "error"
+        assert parsed["error_details"]["type"] == "unexpected"
+        assert parsed["error_details"]["message"] == parsed["message"]
+
     def test_unexpected_network_failure_carries_class(self):
         details = stream_engine.unexpected_error_details(self.DNS)
         assert details["type"] == "unexpected"
