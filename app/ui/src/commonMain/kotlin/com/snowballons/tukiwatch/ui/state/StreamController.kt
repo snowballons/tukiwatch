@@ -7,9 +7,14 @@ import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.ErrorDetails
 import com.snowballons.tukiwatch.StreamEngine
 import com.snowballons.tukiwatch.StreamItem
+import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
+import com.snowballons.tukiwatch.net.isNetworkError
+import com.snowballons.tukiwatch.net.isOfflineError
 import com.snowballons.tukiwatch.net.networkErrorDetails
+import com.snowballons.tukiwatch.net.userMessage
 import com.snowballons.tukiwatch.ui.StreamUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -42,6 +47,7 @@ interface StreamPlayer {
 enum class PlayerFailure {
     BEHIND_LIVE_WINDOW,
     CODEC_UNSUPPORTED,
+    NETWORK,
     OTHER,
 }
 
@@ -155,6 +161,11 @@ class StreamController(
         when (kind) {
             PlayerFailure.BEHIND_LIVE_WINDOW -> recoverBehindLiveWindow()
             PlayerFailure.CODEC_UNSUPPORTED -> fallbackToH264(description)
+            PlayerFailure.NETWORK -> {
+                errorDetails = networkErrorDetails("Connection lost while playing. Check your connection and try again.")
+                playerError = null
+                status = OFFLINE_MESSAGE
+            }
             PlayerFailure.OTHER -> playerError = "Player error $description"
         }
     }
@@ -280,18 +291,77 @@ class StreamController(
             }
 
             status = "Resolving..."
-            val rawFull = engine.resolveDetails(targetUrl, "{}", "all")
+            val rawFull = try {
+                engine.resolveDetails(targetUrl, "{}", "all")
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                val message = "${t::class.simpleName}: ${t.message}"
+                val details = if (isNetworkError(t)) {
+                    networkErrorDetails()
+                } else {
+                    ErrorDetails(
+                        type = "unexpected",
+                        error = "Unexpected error",
+                        message = message,
+                        reason = "Stream resolution failed",
+                        alternative = null,
+                        errorClass = "unexpected",
+                    )
+                }
+                errorDetails = details
+                val failed = EngineResult(
+                    status = "error",
+                    error = details.type,
+                    message = details.message,
+                    originalUrl = targetUrl,
+                    author = fallbackAuthor,
+                    title = placeholderTitle ?: "Could not load stream",
+                    platform = fallbackPlatform,
+                    errorDetails = details,
+                )
+                metadata = failed
+                result = failed
+                status = if (details.isOfflineError()) {
+                    details.userMessage()
+                } else {
+                    "Error ${details.type ?: "unexpected"}: $message"
+                }
+                extracting = false
+                return@launch
+            }
             val full = if (rawFull.author.isNullOrBlank() || rawFull.author.equals("live", ignoreCase = true)) {
                 rawFull.copy(author = fallbackAuthor)
             } else {
                 rawFull
             }
-            errorDetails = full.errorDetails
+            val details = full.errorDetails ?: if (full.status == "error" || full.error != null) {
+                val msg = full.message.orEmpty()
+                ErrorDetails(
+                    type = full.error ?: "unexpected",
+                    error = "Could not resolve stream",
+                    message = full.message,
+                    reason = "Stream resolution failed",
+                    alternative = null,
+                    errorClass = if (msg.isNotBlank() && isNetworkError(RuntimeException(msg))) {
+                        NETWORK_ERROR_CLASS
+                    } else {
+                        "unexpected"
+                    },
+                )
+            } else {
+                null
+            }
+            errorDetails = details
             metadata = full
             result = full
 
             if (full.status == "error" || full.error != null) {
-                status = "Error ${full.error ?: "unknown"}: ${full.message}"
+                status = if (details != null && details.isOfflineError()) {
+                    details.userMessage()
+                } else {
+                    "Error ${full.error ?: "unknown"}: ${full.message}"
+                }
                 extracting = false
                 return@launch
             }

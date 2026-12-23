@@ -50,7 +50,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snowballons.tukiwatch.EngineResult
+import com.snowballons.tukiwatch.ErrorDetails
 import com.snowballons.tukiwatch.catalog.SiteCatalog
+import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
+import com.snowballons.tukiwatch.net.isNetworkError
 import com.snowballons.tukiwatch.catalog.SupportedSite
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
@@ -417,9 +420,27 @@ fun AddScreen(
                 fontWeight = FontWeight.SemiBold,
             )
 
-            val errorDetails = result.errorDetails
-            if (result.status == "error" && errorDetails != null) {
-                StreamErrorCard(details = errorDetails)
+            if (result.status == "error") {
+                val details = result.errorDetails ?: ErrorDetails(
+                    type = result.error ?: "unexpected",
+                    error = "Could not resolve stream",
+                    message = result.message,
+                    reason = "Stream resolution failed",
+                    alternative = null,
+                    errorClass = if (
+                        result.message != null &&
+                        isNetworkError(RuntimeException(result.message))
+                    ) {
+                        NETWORK_ERROR_CLASS
+                    } else {
+                        "unexpected"
+                    },
+                )
+                StreamErrorCard(
+                    details = details,
+                    deviceOffline = offline,
+                    onRetry = { onPreview(resolvedUrl) },
+                )
             } else {
                 StreamMetadataCard(result = result)
             }

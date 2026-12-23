@@ -89,6 +89,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.ui.PlayerView
+import com.snowballons.tukiwatch.net.userMessage
 import com.snowballons.tukiwatch.ui.StatusPill
 import com.snowballons.tukiwatch.ui.StreamErrorCard
 import com.snowballons.tukiwatch.ui.StreamUtils
@@ -672,6 +673,43 @@ fun FullPlayerScreen(
             )
         }
 
+        if (isFullscreen && !isInPip && !minimized && !showFullscreenInfo) {
+            val fullscreenError = controller.errorDetails?.userMessage() ?: controller.playerError
+            if (fullscreenError != null) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                            )
+                        )
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = fullscreenError,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = { controller.resolveAndPlay(controller.url, forceRefresh = true) },
+                    ) {
+                        Text("Retry", fontWeight = FontWeight.Bold)
+                    }
+                    TextButton(onClick = { showFullscreenInfo = true }) {
+                        Text("Info")
+                    }
+                }
+            }
+        }
+
         if (isFullscreen && !isInPip && !minimized && showFullscreenInfo) {
             // Scrim: tap anywhere outside the sheet to dismiss.
             Box(
@@ -1033,7 +1071,10 @@ private fun StreamInfoContent(
         }
 
         controller.errorDetails?.let { details ->
-            StreamErrorCard(details = details)
+            StreamErrorCard(
+                details = details,
+                onRetry = { controller.resolveAndPlay(controller.url, forceRefresh = true) },
+            )
         }
 
         // Quality switcher with bottom-sheet trigger
