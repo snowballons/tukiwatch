@@ -95,7 +95,7 @@ private const val Wordmark = "TukiWatch"
 fun CustomSplashScreen(
     onFinish: () -> Unit,
     modifier: Modifier = Modifier,
-    durationMs: Long = 4000L,
+    durationMs: Long = 3000L,
     reduceMotion: Boolean = false,
 ) {
     var elapsedMs by remember { mutableLongStateOf(0L) }

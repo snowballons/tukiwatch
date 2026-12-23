@@ -10,6 +10,7 @@ Parity with tukiwatch-core (errors.py, metadata.py, resolution.py):
 """
 
 import concurrent.futures
+import contextlib
 import json
 import logging
 import re
@@ -439,10 +440,12 @@ def normalize_stream_metadata(
 
 _SESSION = None
 _SESSION_OPTS_KEY = None
-# Bulk checks resolve on worker threads that all share _SESSION. requests'
-# session is not documented as thread-safe, so at least the create-or-replace
-# of the shared instance is serialised.
+# requests' session is not documented as thread-safe. get_session() hands the
+# shared instance to one caller at a time (via _session_use), while bulk worker
+# threads get their own thread-local session so they still run in parallel.
 _SESSION_LOCK = threading.Lock()
+_SESSION_USE_LOCK = threading.RLock()
+_THREAD_STATE = threading.local()
 
 
 def version() -> str:
@@ -456,24 +459,58 @@ def _safe_set(session, key, value, skipped):
         skipped.append(str(key))
 
 
+def _new_session(options_dict):
+    session = Streamlink()
+    session.http.headers["User-Agent"] = (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/128.0.0.0 Safari/537.36"
+    )
+    skipped = []
+    for k, v in FAST_DEFAULTS.items():
+        _safe_set(session, k, v, skipped)
+    for k, v in options_dict.items():
+        _safe_set(session, k, v, skipped)
+    return session, skipped
+
+
+@contextlib.contextmanager
+def _isolated_thread():
+    """Mark this worker thread so get_session gives it a private session."""
+    previous = getattr(_THREAD_STATE, "isolated", False)
+    _THREAD_STATE.isolated = True
+    try:
+        yield
+    finally:
+        _THREAD_STATE.isolated = previous
+
+
+@contextlib.contextmanager
+def _session_use():
+    """Serialise use of the shared singleton outside isolated bulk workers."""
+    if getattr(_THREAD_STATE, "isolated", False):
+        yield
+    else:
+        with _SESSION_USE_LOCK:
+            yield
+
+
 def get_session(options_dict=None):
     global _SESSION, _SESSION_OPTS_KEY
     options_dict = options_dict or {}
     key = json.dumps(options_dict, sort_keys=True, default=str)
+    if getattr(_THREAD_STATE, "isolated", False):
+        cached = getattr(_THREAD_STATE, "session", None)
+        if cached is not None and cached[1] == key:
+            return cached[0], True
+        session, skipped = _new_session(options_dict)
+        _THREAD_STATE.session = (session, key)
+        get_session.last_skipped = skipped
+        return session, False
     with _SESSION_LOCK:
         if _SESSION is not None and key == _SESSION_OPTS_KEY:
             return _SESSION, True
-        session = Streamlink()
-        session.http.headers["User-Agent"] = (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/128.0.0.0 Safari/537.36"
-        )
-        skipped = []
-        for k, v in FAST_DEFAULTS.items():
-            _safe_set(session, k, v, skipped)
-        for k, v in options_dict.items():
-            _safe_set(session, k, v, skipped)
+        session, skipped = _new_session(options_dict)
         _SESSION = session
         _SESSION_OPTS_KEY = key
         get_session.last_skipped = skipped
@@ -482,34 +519,84 @@ def get_session(options_dict=None):
 
 def warmup(url=None) -> str:
     t0 = time.perf_counter()
-    # Never replace an already-configured session: warmup is called at process
-    # start and must not wipe options a later resolve installed.
-    if _SESSION is not None:
-        session, reused = _SESSION, True
-    else:
-        session, reused = get_session({})
-    timings = {'session_ms': (time.perf_counter() - t0) * 1000.0, 'reused': reused}
-    if url:
-        try:
-            t1 = time.perf_counter()
-            session.resolve_url(url)
-            timings['resolve_ms'] = (time.perf_counter() - t1) * 1000.0
-        except Exception as exc:
-            timings['resolve_error'] = '%s: %s' % (type(exc).__name__, exc)
+    with _session_use():
+        # Never replace an already-configured session: warmup is called at
+        # process start and must not wipe options a later resolve installed.
+        if _SESSION is not None:
+            session, reused = _SESSION, True
+        else:
+            session, reused = get_session({})
+        timings = {'session_ms': (time.perf_counter() - t0) * 1000.0, 'reused': reused}
+        if url:
+            try:
+                t1 = time.perf_counter()
+                session.resolve_url(url)
+                timings['resolve_ms'] = (time.perf_counter() - t1) * 1000.0
+            except Exception as exc:
+                timings['resolve_error'] = '%s: %s' % (type(exc).__name__, exc)
     timings['version'] = streamlink.__version__
     return json.dumps(timings)
+
+
+def _host_matches_cookie(host: str, cookie_domain: str) -> bool:
+    host = (host or "").lower().rstrip(".")
+    domain = (cookie_domain or "").lower().lstrip(".").rstrip(".")
+    if not host or not domain:
+        return False
+    return host == domain or host.endswith("." + domain)
+
+
+def _path_matches_cookie(request_path: str, cookie_path: str) -> bool:
+    if not cookie_path or cookie_path == "/":
+        return True
+    path = request_path or "/"
+    if not path.startswith(cookie_path):
+        return False
+    return (
+        len(path) == len(cookie_path)
+        or cookie_path.endswith("/")
+        or path[len(cookie_path)] == "/"
+    )
 
 
 def _headers(session, stream):
     headers = dict(session.http.headers)
     args = getattr(stream, 'args', None) or {}
     headers.update(args.get('headers') or {})
+    # Only send cookies that belong to the stream's own host, path and scheme.
+    # The session jar is shared across plugins, so forwarding every cookie would
+    # leak one site's session into another site's stream request.
+    stream_url = getattr(stream, 'url', None)
+    host = ""
+    scheme = ""
+    path = "/"
+    if stream_url:
+        try:
+            parsed = urlparse(stream_url)
+            host = parsed.hostname or ""
+            scheme = (parsed.scheme or "").lower()
+            path = parsed.path or "/"
+        except Exception:
+            host = ""
     try:
-        cookies = {c.name: c.value for c in session.http.cookies}
+        jar = list(session.http.cookies)
     except Exception:
-        cookies = {}
+        jar = []
+    cookies = []
+    for cookie in jar:
+        name = getattr(cookie, "name", None)
+        value = getattr(cookie, "value", None)
+        if name is None or value is None or not host:
+            continue
+        if not _host_matches_cookie(host, getattr(cookie, "domain", "")):
+            continue
+        if getattr(cookie, "secure", False) and scheme != "https":
+            continue
+        if not _path_matches_cookie(path, getattr(cookie, "path", "/")):
+            continue
+        cookies.append(name + "=" + value)
     if cookies:
-        headers['Cookie'] = '; '.join(k + '=' + v for k, v in cookies.items())
+        headers['Cookie'] = '; '.join(cookies)
     return {str(k): str(v) for k, v in headers.items()}
 
 
@@ -524,6 +611,11 @@ def resolve_details(url: str, options_json: str = '{}', wanted: str = 'all') -> 
     Implements the StreamResolution domain model contract from tukiwatch-core.
     Returns a JSON string matching EngineResult on the Kotlin side.
     """
+    with _session_use():
+        return _resolve_details(url, options_json, wanted)
+
+
+def _resolve_details(url: str, options_json: str = '{}', wanted: str = 'all') -> str:
     t_total = time.perf_counter()
     platform = extract_platform_from_url(url)
     parsed_meta = parse_url_metadata(url)
@@ -725,6 +817,11 @@ def check_status(url: str, options_json: str = '{}') -> str:
     JSON payload: status (online/offline/error), title, author, thumbnail, category,
     stream_id, platform, error, error_details.
     """
+    with _session_use():
+        return _check_status(url, options_json)
+
+
+def _check_status(url: str, options_json: str = '{}') -> str:
     platform = extract_platform_from_url(url)
     parsed_meta = parse_url_metadata(url)
     default_author = parsed_meta.get("username")
@@ -846,7 +943,8 @@ def check_status_bulk(
 
     def _worker(u: str) -> dict[str, Any]:
         try:
-            return json.loads(check_status(u, options_json))
+            with _isolated_thread():
+                return json.loads(check_status(u, options_json))
         except Exception as exc:
             error_msg = f"{type(exc).__name__}: {exc}"
             return {
@@ -886,7 +984,8 @@ def resolve_details_bulk(
 
     def _worker(u: str) -> dict[str, Any]:
         try:
-            return json.loads(resolve_details(u, options_json, wanted))
+            with _isolated_thread():
+                return json.loads(resolve_details(u, options_json, wanted))
         except Exception as exc:
             error_msg = f"{type(exc).__name__}: {exc}"
             return {

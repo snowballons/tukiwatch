@@ -94,7 +94,7 @@ flowchart LR
     Engine --> Desktop["Desktop: SubprocessStreamEngine"]
     Android --> Bundled["Bundled Python 3.11<br/>stream_engine.py"]
     Desktop --> HostPython["Host Python 3.11<br/>stream_engine.py"]
-    Bundled --> Streamlink["Streamlink 8.6.2"]
+    Bundled --> Streamlink["Streamlink 8.6.3"]
     HostPython --> Streamlink
     Streamlink --> Platforms["Twitch · YouTube · Kick · …"]
     Shared --> DB[("SQLDelight SQLite")]
@@ -141,7 +141,7 @@ tukiwatch/
 - **Android SDK 37** with platform tools; set `ANDROID_HOME` or create
   `app/local.properties` with `sdk.dir=...`
 - **Python 3.11** on the build machine for Chaquopy
-- **Streamlink 8.6.2** in that Python 3.11 environment only if you want to run
+- **Streamlink 8.6.3** in that Python 3.11 environment only if you want to run
   the host-side Python parity tests
 
 No JavaScript build toolchain is required to build the app.
@@ -191,7 +191,7 @@ cd app
 # Desktop harness tests (Compose UI tests need a display)
 xvfb-run -a ./gradlew :desktopApp:test
 
-# Python engine parity (Python 3.11 + streamlink 8.6.2)
+# Python engine parity (Python 3.11 + streamlink 8.6.3)
 python3.11 -m pytest androidApp/src/test/python/test_stream_engine.py
 ```
 

@@ -5,7 +5,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -41,9 +40,6 @@ data class Prefs(
     /** Minutes between favourite checks; 0 means manual only. */
     val checkIntervalMinutes: Int = 5,
 
-    // Notifications
-    val updateReminders: Boolean = true,
-
     // My List
     val showOfflineChannels: Boolean = true,
     /** "live" | "recent" | "name". */
@@ -57,8 +53,6 @@ data class Prefs(
     val hapticsEnabled: Boolean = true,
     val reduceMotion: Boolean = false,
 
-    /** versionCode the user chose to skip; drives the update prompt (plan §6.2). */
-    val updateSkipVersion: Long? = null,
     val helixClientId: String? = null,
     val helixAccessToken: String? = null,
 ) {
@@ -112,7 +106,6 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             autoCheckFavorites = entries[AUTO_CHECK_FAVORITES] ?: true,
             checkIntervalMinutes = entries[CHECK_INTERVAL_MINUTES]
                 ?.takeIf { it in Prefs.CHECK_INTERVAL_OPTIONS } ?: 5,
-            updateReminders = entries[UPDATE_REMINDERS] ?: true,
             showOfflineChannels = entries[SHOW_OFFLINE_CHANNELS] ?: true,
             myListSort = entries[MY_LIST_SORT]
                 ?.takeIf { it in listOf(Prefs.SORT_LIVE, Prefs.SORT_RECENT, Prefs.SORT_NAME) }
@@ -122,7 +115,6 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
                 ?: Prefs.LAYOUT_CARDS,
             hapticsEnabled = entries[HAPTICS_ENABLED] ?: true,
             reduceMotion = entries[REDUCE_MOTION] ?: false,
-            updateSkipVersion = entries[UPDATE_SKIP_VERSION],
             helixClientId = entries[HELIX_CLIENT_ID]?.takeIf { it.isNotBlank() },
             helixAccessToken = entries[HELIX_ACCESS_TOKEN]?.takeIf { it.isNotBlank() },
         )
@@ -164,9 +156,6 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         it[CHECK_INTERVAL_MINUTES] = if (minutes in Prefs.CHECK_INTERVAL_OPTIONS) minutes else 5
     }
 
-    suspend fun setUpdateReminders(enabled: Boolean) =
-        store.edit { it[UPDATE_REMINDERS] = enabled }
-
     suspend fun setShowOfflineChannels(enabled: Boolean) =
         store.edit { it[SHOW_OFFLINE_CHANNELS] = enabled }
 
@@ -185,12 +174,6 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setReduceMotion(enabled: Boolean) =
         store.edit { it[REDUCE_MOTION] = enabled }
-
-    /** null clears the skip (Settings → "check again"). */
-    suspend fun setUpdateSkipVersion(versionCode: Long?) = store.edit { block ->
-        if (versionCode == null) block.remove(UPDATE_SKIP_VERSION)
-        else block[UPDATE_SKIP_VERSION] = versionCode
-    }
 
     /** Stored as user-supplied values only; never seeded from build config. */
     suspend fun setHelixCredentials(clientId: String?, accessToken: String?) = store.edit { block ->
@@ -213,13 +196,11 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
         val JOIN_REMINDER_MINUTES = intPreferencesKey("join_reminder_minutes")
         val AUTO_CHECK_FAVORITES = booleanPreferencesKey("auto_check_favorites")
         val CHECK_INTERVAL_MINUTES = intPreferencesKey("check_interval_minutes")
-        val UPDATE_REMINDERS = booleanPreferencesKey("update_reminders")
         val SHOW_OFFLINE_CHANNELS = booleanPreferencesKey("show_offline_channels")
         val MY_LIST_SORT = stringPreferencesKey("my_list_sort")
         val HOME_LAYOUT = stringPreferencesKey("home_layout")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val REDUCE_MOTION = booleanPreferencesKey("reduce_motion")
-        val UPDATE_SKIP_VERSION = longPreferencesKey("update_skip_version")
         val HELIX_CLIENT_ID = stringPreferencesKey("helix_client_id")
         val HELIX_ACCESS_TOKEN = stringPreferencesKey("helix_access_token")
     }

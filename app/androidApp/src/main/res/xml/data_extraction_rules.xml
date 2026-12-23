@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ backup/transfer rules. The DataStore file holds the user's
+  optional Helix client id and access token, so exclude it from both cloud
+  backup and device-to-device transfer.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/tukiwatch_prefs.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/tukiwatch_prefs.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

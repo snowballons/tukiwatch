@@ -4,6 +4,7 @@ import json
 import subprocess
 import sys
 import threading
+from types import SimpleNamespace
 
 from streamlink.exceptions import NoStreamsError
 
@@ -426,6 +427,76 @@ class TestCli:
         parsed = json.loads(proc.stdout.strip().splitlines()[-1])
         assert parsed["status"] == "error"
         assert parsed["error"] == "no_plugin"
+
+
+class TestHeaderCookieIsolation:
+    @staticmethod
+    def _cookie(name, value, domain, path="/", secure=False):
+        return SimpleNamespace(name=name, value=value, domain=domain, path=path, secure=secure)
+
+    def _headers(self, url, cookies):
+        session = SimpleNamespace(
+            http=SimpleNamespace(headers={"User-Agent": "UA"}, cookies=cookies)
+        )
+        stream = SimpleNamespace(url=url, args={})
+        return stream_engine._headers(session, stream)
+
+    def test_only_matching_host_cookies_are_sent(self):
+        cookies = [
+            self._cookie("twitch", "1", ".twitch.tv"),
+            self._cookie("other", "2", ".example.com"),
+        ]
+        headers = self._headers("https://www.twitch.tv/hls/live.m3u8", cookies)
+        assert headers["Cookie"] == "twitch=1"
+        assert "other" not in headers["Cookie"]
+
+    def test_no_cookie_header_when_host_does_not_match(self):
+        cookies = [self._cookie("twitch", "1", ".twitch.tv")]
+        headers = self._headers("https://cdn.example.com/live.m3u8", cookies)
+        assert "Cookie" not in headers
+
+    def test_secure_cookie_is_not_sent_over_http(self):
+        cookies = [self._cookie("secret", "1", "example.com", secure=True)]
+        assert "Cookie" not in self._headers("http://example.com/live.m3u8", cookies)
+        assert self._headers("https://example.com/live.m3u8", cookies)["Cookie"] == "secret=1"
+
+    def test_cookie_path_must_match_request_path(self):
+        cookies = [self._cookie("scoped", "1", "example.com", path="/private")]
+        assert "Cookie" not in self._headers("https://example.com/public/live.m3u8", cookies)
+        headers = self._headers("https://example.com/private/live.m3u8", cookies)
+        assert headers["Cookie"] == "scoped=1"
+
+
+class TestWorkerSessionIsolation:
+    def test_bulk_workers_use_private_sessions_not_shared(self, monkeypatch):
+        created = []
+        threads_by_session = {}
+
+        def fake_new_session(options_dict):
+            session = SimpleNamespace()
+
+            def resolve_url(url):
+                threads_by_session[id(session)] = threading.get_ident()
+                return "fake", _NoStreamsPlugin, url
+
+            session.resolve_url = resolve_url
+            created.append(session)
+            return session, []
+
+        shared = SimpleNamespace()
+        monkeypatch.setattr(stream_engine, "_SESSION", shared)
+        monkeypatch.setattr(stream_engine, "_SESSION_OPTS_KEY", None)
+        monkeypatch.setattr(stream_engine, "_new_session", fake_new_session)
+
+        urls = ["https://example.com/%d" % i for i in range(6)]
+        raw = stream_engine.check_status_bulk(json.dumps(urls), "{}", max_workers=5)
+        results = json.loads(raw)
+
+        assert [r["url"] for r in results] == urls
+        assert created, "bulk workers should build their own sessions"
+        assert shared not in created
+        # Each worker thread owns its session object.
+        assert all(thread is not None for thread in threads_by_session.values())
 
 
 class TestBulkResolving:

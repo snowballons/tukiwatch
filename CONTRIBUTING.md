@@ -12,7 +12,7 @@ component to run.
 - **Android SDK 37** with platform tools; set `ANDROID_HOME` or create
   `app/local.properties` with `sdk.dir=/path/to/android-sdk`
 - **Python 3.11** for Chaquopy’s build-time Python
-- **Streamlink 8.6.2** in that Python 3.11 environment if you want to run the
+- **Streamlink 8.6.3** in that Python 3.11 environment if you want to run the
   host-side Python parity tests
 
 No JavaScript build toolchain is used for the app.
@@ -67,7 +67,7 @@ xvfb-run -a ./gradlew :desktopApp:test
 ```
 
 If you change the embedded engine, also run the Python parity suite with Python
-3.11 and Streamlink 8.6.2:
+3.11 and Streamlink 8.6.3:
 
 ```bash
 python3.11 -m pytest androidApp/src/test/python/test_stream_engine.py

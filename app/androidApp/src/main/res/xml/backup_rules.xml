@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The DataStore file holds the user's optional Helix client id and access token.
+  Keep it out of Android Auto Backup so credentials never leave the device.
+-->
+<full-backup-content>
+    <exclude domain="file" path="datastore/tukiwatch_prefs.preferences_pb" />
+</full-backup-content>

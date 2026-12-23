@@ -48,6 +48,13 @@ class LibraryController(
     var isFavorite by mutableStateOf<Boolean?>(null)
         private set
 
+    /**
+     * Saved URLs, updated as soon as the user saves or removes a stream so
+     * UI membership does not wait for the liveness tick or DB round trip.
+     */
+    var favoriteUrls by mutableStateOf<Set<String>>(emptySet())
+        private set
+
     var message by mutableStateOf<String?>(null)
         private set
 
@@ -57,14 +64,39 @@ class LibraryController(
     var busy by mutableStateOf(false)
         private set
 
-    fun onCurrentUrlChanged(url: String) {
-        if (url.trim() == currentUrl) return
-        currentUrl = url.trim()
-        isFavorite = null
+    init {
         scope.launch {
-            runCatching { favorites.isFavorite(currentUrl) }
-                .onSuccess { isFavorite = it }
-                .onFailure { message = "Could not read My List: ${it.message}" }
+            runCatching { favorites.getFavorites() }
+                .onSuccess { list ->
+                    favoriteUrls = list.map { normalizeUrl(it.originalUrl) }.toSet()
+                }
+        }
+    }
+
+    /** True when [url] is in My List, including an in-flight optimistic update. */
+    fun isFavoriteUrl(url: String): Boolean {
+        val key = normalizeUrl(url)
+        if (key.isEmpty()) return false
+        if (key == normalizeUrl(currentUrl) && isFavorite != null) return isFavorite == true
+        return favoriteUrls.contains(key)
+    }
+
+    fun onCurrentUrlChanged(url: String) {
+        val trimmed = url.trim()
+        if (trimmed == currentUrl) return
+        currentUrl = trimmed
+        isFavorite = null
+        val key = normalizeUrl(trimmed)
+        scope.launch {
+            runCatching { favorites.isFavorite(trimmed) }
+                .onSuccess { found ->
+                    if (currentUrl != trimmed) return@onSuccess
+                    isFavorite = found
+                    favoriteUrls = if (found) favoriteUrls + key else favoriteUrls - key
+                }
+                .onFailure {
+                    if (currentUrl == trimmed) message = "Could not read My List: ${it.message}"
+                }
         }
     }
 
@@ -83,21 +115,29 @@ class LibraryController(
             message = "Resolve a URL first."
             return
         }
+        val key = normalizeUrl(url)
+        val wasFavorite = if (isFavorite != null) isFavorite == true else favoriteUrls.contains(key)
+        val previousIsFavorite = isFavorite
+        val previousUrls = favoriteUrls
+        // Flip the UI first so the star responds on tap, then persist and roll
+        // back if the database write fails.
+        isFavorite = !wasFavorite
+        favoriteUrls = if (wasFavorite) favoriteUrls - key else favoriteUrls + key
         scope.launch {
             busy = true
             try {
-                if (isFavorite == true) {
+                if (wasFavorite) {
                     favorites.idForUrl(url)?.let { favorites.removeFavorite(it) }
-                    isFavorite = false
                     message = "Removed from My List."
                 } else {
                     val name = displayName?.takeIf { it.isNotBlank() } ?: deriveName(url)
                     val added = favorites.addFavorite(name, url)
-                    isFavorite = true
                     message = if (added) "Saved to My List." else "Already in My List."
                 }
                 liveness.refresh()
             } catch (t: Throwable) {
+                isFavorite = previousIsFavorite
+                favoriteUrls = previousUrls
                 message = "Could not update My List: ${t.message}"
             } finally {
                 busy = false
@@ -109,15 +149,23 @@ class LibraryController(
     fun addFavorite(displayName: String, url: String) {
         val trimmedUrl = url.trim()
         if (trimmedUrl.isEmpty()) return
+        val key = normalizeUrl(trimmedUrl)
+        val previousIsFavorite = isFavorite
+        val previousUrls = favoriteUrls
+        // Show the saved state immediately; the DB write and liveness tick
+        // follow in the background.
+        favoriteUrls = favoriteUrls + key
+        if (key == normalizeUrl(currentUrl)) isFavorite = true
         scope.launch {
             busy = true
             try {
                 val name = displayName.takeIf { it.isNotBlank() } ?: deriveName(trimmedUrl)
                 val added = favorites.addFavorite(name, trimmedUrl)
-                if (trimmedUrl == currentUrl) isFavorite = true
                 message = if (added) "Saved '$name' to My List." else "'$name' is already in My List."
                 liveness.refresh()
             } catch (t: Throwable) {
+                favoriteUrls = previousUrls
+                if (key == normalizeUrl(currentUrl)) isFavorite = previousIsFavorite
                 message = "Could not add to My List: ${t.message}"
             } finally {
                 busy = false
@@ -127,6 +175,14 @@ class LibraryController(
 
     /** Row-level removal, used by the My List surface. */
     fun removeFavorite(id: Long) {
+        val targetUrl = streams.value.firstOrNull { it.id == id }?.url
+        val key = targetUrl?.let(::normalizeUrl)
+        val previousIsFavorite = isFavorite
+        val previousUrls = favoriteUrls
+        if (key != null) {
+            favoriteUrls = favoriteUrls - key
+            if (key == normalizeUrl(currentUrl)) isFavorite = false
+        }
         scope.launch {
             busy = true
             try {
@@ -135,6 +191,8 @@ class LibraryController(
                 message = "Removed from My List."
                 liveness.refresh()
             } catch (t: Throwable) {
+                favoriteUrls = previousUrls
+                isFavorite = previousIsFavorite
                 message = "Could not update My List: ${t.message}"
             } finally {
                 busy = false
@@ -163,6 +221,8 @@ class LibraryController(
             busy = true
             try {
                 val outcome = favorites.importAll(FavoritesBackup.parse(io.read()))
+                favoriteUrls = favorites.getFavorites().map { normalizeUrl(it.originalUrl) }.toSet()
+                if (currentUrl.isNotEmpty()) isFavorite = favorites.isFavorite(currentUrl)
                 message = "Imported ${outcome.imported}, skipped ${outcome.skipped}."
                 liveness.refresh()
             } catch (t: Throwable) {
@@ -176,4 +236,6 @@ class LibraryController(
     /** Channel name fallback derived cleanly via [StreamUtils.deriveStreamerName]. */
     fun deriveName(url: String): String =
         StreamUtils.deriveStreamerName(url)
+
+    private fun normalizeUrl(url: String): String = url.trim().trimEnd('/')
 }

@@ -1,8 +1,10 @@
 package com.snowballons.tukiwatch
 
+import android.Manifest
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.net.Uri
@@ -86,6 +88,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -320,7 +323,7 @@ class MainActivity : ComponentActivity() {
                     if (showSplash) {
                         CustomSplashScreen(
                             onFinish = { showSplash = false },
-                            durationMs = 4000L,
+                            durationMs = 3000L,
                             reduceMotion = reduceMotion,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -485,6 +488,23 @@ fun AppContent(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri -> uri?.let(libraryVm::importFrom) }
+
+    // The playback foreground service shows a control notification. Android 13+
+    // needs POST_NOTIFICATIONS granted at runtime for it to be visible.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(prefs.backgroundPlayback) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            prefs.backgroundPlayback &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     // Streams & liveness state
     val streams by libraryVm.controller.streams.collectAsStateWithLifecycle()
@@ -680,7 +700,7 @@ fun AppContent(
                                     previewResult = previewResult,
                                     statusMessage = libraryVm.controller.message,
                                     isFavorite = { url ->
-                                        streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
+                                        libraryVm.controller.isFavoriteUrl(url)
                                     },
                                     offline = offline,
                                     initialSite = SiteCatalog.find(pendingAddSiteId),
@@ -736,9 +756,6 @@ fun AppContent(
                                     },
                                     onCheckIntervalChange = { minutes ->
                                         scope.launch { app.prefs.setCheckIntervalMinutes(minutes) }
-                                    },
-                                    onUpdateRemindersChange = { on ->
-                                        scope.launch { app.prefs.setUpdateReminders(on) }
                                     },
                                     onShowOfflineChange = { on ->
                                         scope.launch { app.prefs.setShowOfflineChannels(on) }
@@ -798,9 +815,7 @@ fun AppContent(
         // is stopped or re-prepared until onClose.
         if (activeOverlay == OverlayScreen.PLAYER || miniPlayer) {
             val currentPlayingUrl = streamVm.controller.url
-            val isFav = streams.any {
-                it.url.trimEnd('/') == currentPlayingUrl.trimEnd('/')
-            }
+            val isFav = libraryVm.controller.isFavoriteUrl(currentPlayingUrl)
             FullPlayerScreen(
                 onClose = closePlayer,
                 onMinimize = minimizePlayer,

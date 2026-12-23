@@ -68,7 +68,6 @@ fun SettingsScreen(
     onJoinReminderChange: (Int) -> Unit,
     onAutoCheckChange: (Boolean) -> Unit,
     onCheckIntervalChange: (Int) -> Unit,
-    onUpdateRemindersChange: (Boolean) -> Unit,
     onShowOfflineChange: (Boolean) -> Unit,
     onMyListSortChange: (String) -> Unit,
     onHomeLayoutChange: (String) -> Unit,
@@ -194,17 +193,6 @@ fun SettingsScreen(
                     onSelect = onCheckIntervalChange,
                 )
             }
-        }
-
-        // ---- Notifications ----
-        SettingsGroup("Notifications") {
-            SettingsSwitchRow(
-                title = "Update reminders",
-                subtitle = "Tell me when a new version is available",
-                checked = prefs.updateReminders,
-                onCheckedChange = onUpdateRemindersChange,
-                divider = false,
-            )
         }
 
         // ---- Home ----
