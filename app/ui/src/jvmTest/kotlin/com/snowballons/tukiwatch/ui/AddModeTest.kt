@@ -128,6 +128,17 @@ class AddModeTest {
     }
 
     @Test
+    fun constantStreamUrlResolvesInUrlOnlyMode() {
+        val stream = assertNotNull(ardMediathek.constantStreams.firstOrNull())
+        val state = resolveAddUrlState(customPreset, ardMediathek, input = stream.url)
+
+        assertTrue(state.isUrlOnly)
+        assertEquals(stream.url, state.resolvedUrl)
+        assertEquals(AddHelperTone.GOOD, state.helperTone)
+        assertTrue(state.helper?.contains("ard_mediathek") == true)
+    }
+
+    @Test
     fun everyCuratedCatalogSiteHasAnAddPreset() {
         val presetKeys = FULL_PRESET_PLATFORMS.map { it.key }.toSet()
         assertEquals(21, FULL_PRESET_PLATFORMS.size)

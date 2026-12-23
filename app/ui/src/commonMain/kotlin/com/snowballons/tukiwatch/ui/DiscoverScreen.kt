@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.snowballons.tukiwatch.catalog.ConstantStream
 import com.snowballons.tukiwatch.catalog.SiteCatalog
 import com.snowballons.tukiwatch.catalog.SiteFilter
 import com.snowballons.tukiwatch.catalog.SupportedSite
@@ -57,12 +58,14 @@ import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
  *
  * This is a catalog/bridge into Add Stream, not a live-channel directory.
  * Quick-setup sites open an existing preset template; long-tail sites open
- * Add Stream in URL-only mode with no invented template.
+ * Add Stream in URL-only mode with no invented template. Sites with verified
+ * constant live URLs offer one-tap Add & resolve.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DiscoverScreen(
     onUseSite: (SupportedSite) -> Unit,
+    onAddConstant: (SupportedSite, ConstantStream) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var query by remember { mutableStateOf("") }
@@ -191,6 +194,7 @@ fun DiscoverScreen(
                 Text(
                     text = "Quick setup sites open an Add Stream preset ($QUICK_PRESET_COUNT presets in " +
                         "total; ${SiteCatalog.quickSites.size} match catalog sites). " +
+                        "${SiteCatalog.constantSites.size} sites have fixed live URLs for one-tap add. " +
                         "Everything else opens Add Stream in URL-only mode. Tap a site for details.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -221,7 +225,11 @@ fun DiscoverScreen(
                         )
                     }
                     items(SiteCatalog.quickSites, key = { "quick-${it.id}" }) { site ->
-                        DiscoverSiteRow(site = site, onClick = { selectedSiteId = site.id })
+                        DiscoverSiteRow(
+                            site = site,
+                            onClick = { selectedSiteId = site.id },
+                            onAddConstant = { stream -> onAddConstant(site, stream) },
+                        )
                     }
                     item(key = "all-header") {
                         DiscoverSectionHeader(
@@ -230,7 +238,11 @@ fun DiscoverScreen(
                         )
                     }
                     items(SiteCatalog.longTailSites, key = { "tail-${it.id}" }) { site ->
-                        DiscoverSiteRow(site = site, onClick = { selectedSiteId = site.id })
+                        DiscoverSiteRow(
+                            site = site,
+                            onClick = { selectedSiteId = site.id },
+                            onAddConstant = { stream -> onAddConstant(site, stream) },
+                        )
                     }
                 } else {
                     item(key = "results-header") {
@@ -244,7 +256,11 @@ fun DiscoverScreen(
                         )
                     }
                     items(results, key = { "result-${it.id}" }) { site ->
-                        DiscoverSiteRow(site = site, onClick = { selectedSiteId = site.id })
+                        DiscoverSiteRow(
+                            site = site,
+                            onClick = { selectedSiteId = site.id },
+                            onAddConstant = { stream -> onAddConstant(site, stream) },
+                        )
                     }
                 }
             }
@@ -262,6 +278,10 @@ fun DiscoverScreen(
                     onUseSite = {
                         selectedSiteId = null
                         onUseSite(site)
+                    },
+                    onAddConstant = { stream ->
+                        selectedSiteId = null
+                        onAddConstant(site, stream)
                     },
                     onClose = { selectedSiteId = null },
                 )
@@ -303,6 +323,7 @@ private fun DiscoverSectionHeader(
 private fun DiscoverSiteRow(
     site: SupportedSite,
     onClick: () -> Unit,
+    onAddConstant: (ConstantStream) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -344,6 +365,14 @@ private fun DiscoverSiteRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (site.constantStreams.size == 1) {
+            ConstantAddButton(
+                label = "Add",
+                onClick = { onAddConstant(site.constantStreams.first()) },
+            )
+        } else if (site.constantStreams.size > 1) {
+            MiniBadge("${site.constantStreams.size} live", scheme.primary)
+        }
         Icon(
             imageVector = TukiIcons.ChevronRight,
             contentDescription = null,
@@ -368,6 +397,29 @@ private fun siteRowMeta(site: SupportedSite): String = buildString {
         },
     )
     site.region?.let { append(" · ").append(it) }
+}
+
+@Composable
+private fun ConstantAddButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(scheme.primaryContainer)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = scheme.onPrimaryContainer,
+            maxLines = 1,
+        )
+    }
 }
 
 @Composable
@@ -442,6 +494,7 @@ private fun DiscoverEmptyState(
 private fun SiteDetailSheet(
     site: SupportedSite,
     onUseSite: () -> Unit,
+    onAddConstant: (ConstantStream) -> Unit,
     onClose: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -545,6 +598,53 @@ private fun SiteDetailSheet(
         }
 
         SiteConstraintCallouts(site)
+
+        if (site.constantStreams.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SheetSectionTitle(
+                    if (site.constantStreams.size == 1) "Constant stream" else "Constant streams",
+                )
+                Text(
+                    text = "Tap Add to save and resolve the fixed live URL.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                site.constantStreams.forEach { stream ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(scheme.surfaceVariant.copy(alpha = 0.35f))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = stream.label,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
+                            Text(
+                                text = stream.url,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        ConstantAddButton(
+                            label = "Add",
+                            onClick = { onAddConstant(stream) },
+                        )
+                    }
+                }
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SheetSectionTitle(

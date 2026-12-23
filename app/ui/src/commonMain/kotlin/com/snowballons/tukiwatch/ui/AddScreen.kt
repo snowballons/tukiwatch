@@ -105,6 +105,7 @@ fun AddScreen(
     statusMessage: String?,
     isFavorite: (String) -> Boolean = { false },
     initialSite: SupportedSite? = null,
+    initialUrl: String? = null,
     onInitialSiteConsumed: () -> Unit = {},
     onOpenDiscover: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -117,7 +118,7 @@ fun AddScreen(
 
     // Apply a site selected in Discover once. The host clears the pending id
     // through onInitialSiteConsumed so later tab switches do not reapply it.
-    LaunchedEffect(initialSite?.id) {
+    LaunchedEffect(initialSite?.id, initialUrl) {
         val site = initialSite ?: return@LaunchedEffect
         val preset = presetForSite(site)
         if (preset != null) {
@@ -126,7 +127,7 @@ fun AddScreen(
         } else {
             urlOnlySite = site
         }
-        inputIdentifier = ""
+        inputIdentifier = initialUrl.orEmpty()
         onInitialSiteConsumed()
     }
 

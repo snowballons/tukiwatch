@@ -494,6 +494,19 @@ fun AppContent(
     var previewResult by remember { mutableStateOf<EngineResult?>(null) }
     // Set by Discover, consumed once by AddScreen when it enters composition.
     var pendingAddSiteId by remember { mutableStateOf<String?>(null) }
+    var pendingAddUrl by remember { mutableStateOf<String?>(null) }
+
+    val previewTarget: (String) -> Unit = { targetUrl ->
+        scope.launch {
+            resolvingPreview = true
+            previewResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    app.engine.resolveDetails(targetUrl, "{}", "all")
+                }.getOrNull()
+            }
+            resolvingPreview = false
+        }
+    }
 
     val onPlayStream: (String) -> Unit = { targetUrl ->
         val author = previewResult?.takeIf { it.originalUrl == targetUrl }?.author
@@ -632,17 +645,7 @@ fun AppContent(
                             }
                             MainTab.ADD -> {
                                 AddScreen(
-                                    onPreview = { targetUrl ->
-                                        scope.launch {
-                                            resolvingPreview = true
-                                            previewResult = withContext(Dispatchers.IO) {
-                                                runCatching {
-                                                    app.engine.resolveDetails(targetUrl, "{}", "all")
-                                                }.getOrNull()
-                                            }
-                                            resolvingPreview = false
-                                        }
-                                    },
+                                    onPreview = previewTarget,
                                     onSaveFavorite = { name, url ->
                                         libraryVm.addFavorite(name, url)
                                     },
@@ -656,7 +659,11 @@ fun AppContent(
                                         streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
                                     },
                                     initialSite = SiteCatalog.find(pendingAddSiteId),
-                                    onInitialSiteConsumed = { pendingAddSiteId = null },
+                                    initialUrl = pendingAddUrl,
+                                    onInitialSiteConsumed = {
+                                        pendingAddSiteId = null
+                                        pendingAddUrl = null
+                                    },
                                     onOpenDiscover = { activeTab = MainTab.DISCOVER },
                                 )
                             }
@@ -664,8 +671,17 @@ fun AppContent(
                                 DiscoverScreen(
                                     onUseSite = { site ->
                                         pendingAddSiteId = site.id
+                                        pendingAddUrl = null
                                         previewResult = null
                                         activeTab = MainTab.ADD
+                                    },
+                                    onAddConstant = { site, stream ->
+                                        libraryVm.addFavorite(stream.label, stream.url)
+                                        pendingAddSiteId = site.id
+                                        pendingAddUrl = stream.url
+                                        previewResult = null
+                                        activeTab = MainTab.ADD
+                                        previewTarget(stream.url)
                                     },
                                 )
                             }
