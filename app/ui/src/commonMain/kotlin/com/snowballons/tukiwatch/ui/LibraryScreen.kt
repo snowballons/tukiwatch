@@ -52,6 +52,7 @@ fun LibraryScreen(
     streams: List<LiveStream>,
     loading: Boolean,
     degraded: Boolean,
+    offline: Boolean = false,
     busy: Boolean,
     showOffline: Boolean = true,
     sort: String = Prefs.SORT_LIVE,
@@ -180,7 +181,11 @@ fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Offline — showing last known stream status.",
+                        text = if (offline) {
+                            "No internet connection — showing last known stream status."
+                        } else {
+                            "Could not refresh all streams — showing last known status."
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f)

@@ -94,6 +94,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.snowballons.tukiwatch.catalog.SiteCatalog
 import com.snowballons.tukiwatch.liveness.autoRefreshLoop
+import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
+import com.snowballons.tukiwatch.net.networkErrorDetails
 import com.snowballons.tukiwatch.prefs.Prefs
 import com.snowballons.tukiwatch.ui.AddScreen
 import com.snowballons.tukiwatch.ui.CustomSplashScreen
@@ -488,6 +490,15 @@ fun AppContent(
     val streams by libraryVm.controller.streams.collectAsStateWithLifecycle()
     val loading by libraryVm.controller.loading.collectAsStateWithLifecycle()
     val degraded by libraryVm.controller.degraded.collectAsStateWithLifecycle()
+    val offline by app.connectivity.isOffline.collectAsStateWithLifecycle()
+
+    // Refresh once when the phone regains internet, so stale offline rows update
+    // without waiting for the 5-minute loop.
+    var wasOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(offline) {
+        if (wasOffline && !offline) libraryVm.refresh()
+        wasOffline = offline
+    }
 
     // Add screen preview state
     var resolvingPreview by remember { mutableStateOf(false) }
@@ -497,14 +508,25 @@ fun AppContent(
     var pendingAddUrl by remember { mutableStateOf<String?>(null) }
 
     val previewTarget: (String) -> Unit = { targetUrl ->
-        scope.launch {
-            resolvingPreview = true
-            previewResult = withContext(Dispatchers.IO) {
-                runCatching {
-                    app.engine.resolveDetails(targetUrl, "{}", "all")
-                }.getOrNull()
+        if (offline) {
+            val details = networkErrorDetails()
+            previewResult = EngineResult(
+                status = "error",
+                error = "plugin_error",
+                message = OFFLINE_MESSAGE,
+                originalUrl = targetUrl,
+                errorDetails = details,
+            )
+        } else {
+            scope.launch {
+                resolvingPreview = true
+                previewResult = withContext(Dispatchers.IO) {
+                    runCatching {
+                        app.engine.resolveDetails(targetUrl, "{}", "all")
+                    }.getOrNull()
+                }
+                resolvingPreview = false
             }
-            resolvingPreview = false
         }
     }
 
@@ -618,6 +640,7 @@ fun AppContent(
                                     streams = streams,
                                     loading = loading,
                                     degraded = degraded,
+                                    offline = offline,
                                     greeting = getTimeGreeting(),
                                     layout = prefs.homeLayout,
                                     onLayoutChange = { layout ->
@@ -634,6 +657,7 @@ fun AppContent(
                                     streams = streams,
                                     loading = loading,
                                     degraded = degraded,
+                                    offline = offline,
                                     busy = libraryVm.controller.busy,
                                     showOffline = prefs.showOfflineChannels,
                                     sort = prefs.myListSort,
@@ -658,6 +682,7 @@ fun AppContent(
                                     isFavorite = { url ->
                                         streams.any { it.url.trimEnd('/') == url.trimEnd('/') }
                                     },
+                                    offline = offline,
                                     initialSite = SiteCatalog.find(pendingAddSiteId),
                                     initialUrl = pendingAddUrl,
                                     onInitialSiteConsumed = {

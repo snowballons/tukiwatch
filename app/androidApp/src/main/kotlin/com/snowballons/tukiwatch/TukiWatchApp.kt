@@ -34,7 +34,7 @@ class TukiWatchApp : Application() {
 
     val prefs: PrefsRepository by lazy { PrefsRepository(createPrefsDataStore(this)) }
 
-    private val connectivity: AndroidDeviceConnectivity by lazy { AndroidDeviceConnectivity(this) }
+    val connectivity: AndroidDeviceConnectivity by lazy { AndroidDeviceConnectivity(this) }
 
     var activePlayer: androidx.media3.exoplayer.ExoPlayer? = null
     var activeStreamTitle: String? = null

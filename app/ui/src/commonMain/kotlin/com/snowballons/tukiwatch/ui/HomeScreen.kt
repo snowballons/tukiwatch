@@ -57,6 +57,7 @@ fun HomeScreen(
     streams: List<LiveStream>,
     loading: Boolean,
     degraded: Boolean,
+    offline: Boolean = false,
     onRefresh: () -> Unit,
     onStreamClick: (LiveStream) -> Unit,
     modifier: Modifier = Modifier,
@@ -197,7 +198,11 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Offline — showing last known stream status.",
+                        text = if (offline) {
+                            "No internet connection — showing last known stream status."
+                        } else {
+                            "Could not refresh all streams — showing last known status."
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f)

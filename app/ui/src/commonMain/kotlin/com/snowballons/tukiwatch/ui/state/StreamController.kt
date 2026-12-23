@@ -7,6 +7,8 @@ import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.ErrorDetails
 import com.snowballons.tukiwatch.StreamEngine
 import com.snowballons.tukiwatch.StreamItem
+import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
+import com.snowballons.tukiwatch.net.networkErrorDetails
 import com.snowballons.tukiwatch.ui.StreamUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -58,6 +60,7 @@ class StreamController(
     private val scope: CoroutineScope,
     private val nowMs: () -> Long,
     defaultUrl: String = "https://www.twitch.tv/lofigirl",
+    private val isOffline: () -> Boolean = { false },
 ) {
     companion object {
         const val CACHE_TTL_MS = 45 * 60 * 1000L
@@ -239,6 +242,26 @@ class StreamController(
         }
 
         job = scope.launch {
+            if (isOffline()) {
+                val details = networkErrorDetails()
+                val offlineResult = EngineResult(
+                    status = "error",
+                    error = "plugin_error",
+                    message = OFFLINE_MESSAGE,
+                    originalUrl = targetUrl,
+                    author = fallbackAuthor,
+                    title = placeholderTitle ?: "No internet connection",
+                    platform = fallbackPlatform,
+                    errorDetails = details,
+                )
+                errorDetails = details
+                metadata = offlineResult
+                result = offlineResult
+                status = OFFLINE_MESSAGE
+                extracting = false
+                return@launch
+            }
+
             // 1. Fresh cache → instant play, then silent background refresh.
             val cached = cache[targetUrl]
             if (!forceRefresh && cached != null && nowMs() - cached.second < CACHE_TTL_MS) {

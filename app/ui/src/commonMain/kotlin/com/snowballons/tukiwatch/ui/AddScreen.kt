@@ -104,6 +104,7 @@ fun AddScreen(
     previewResult: EngineResult?,
     statusMessage: String?,
     isFavorite: (String) -> Boolean = { false },
+    offline: Boolean = false,
     initialSite: SupportedSite? = null,
     initialUrl: String? = null,
     onInitialSiteConsumed: () -> Unit = {},

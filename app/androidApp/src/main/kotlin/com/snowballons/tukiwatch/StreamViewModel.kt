@@ -90,6 +90,7 @@ class StreamViewModel(application: Application) : AndroidViewModel(application) 
         },
         scope = viewModelScope,
         nowMs = { System.currentTimeMillis() },
+        isOffline = { app.connectivity.isOffline.value },
     )
 
     fun onPauseBackground() = controller.onPauseBackground()
