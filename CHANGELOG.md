@@ -132,6 +132,49 @@ FastAPI backend; their paths are historical.
   keystore; debug installs require uninstalling the Expo app first.
 
 
+## [1.2.6] - 2026-12-23
+
+### Added
+
+- **Fixed live URLs in Discover.** 21 catalog sites now carry verified fixed
+  live URLs. The site card and detail sheet list them as constant
+  streams, and Add opens Add Stream with the URL filled in so you can preview or
+  save it.
+
+### Changed
+
+- **Clearer offline behaviour.** Preview, quick add and playback now fail at
+  once with a plain "No internet connection" message when the device is offline,
+  instead of waiting for a network timeout. Home and My List say when the device
+  is offline. An offline liveness tick marks existing rows offline and still
+  shows favourites added while offline.
+- **Simpler error cards with retry.** Error cards show a short title, a plain
+  message and a Retry button. Raw engine fields moved behind an optional
+  Details section. Network failures are classified correctly, including
+  connection loss during playback, and the fullscreen player shows the error
+  with Retry and Info actions.
+- **Discover wording and layout.** Site headings and the info box now scroll
+  with the list, technical plugin labels and option tables were removed, and
+  constant streams open Add Stream instead of saving immediately.
+- **Favourite state updates at once.** Saving or removing a stream updates the
+  star and Save button before the database write and liveness refresh finish.
+- **Faster splash.** The brand intro now lasts 3 seconds instead of 4.
+- **Notification permission.** Android 13+ now asks for notification permission
+  when background playback is on, so the playback control notification can
+  show.
+- **Security and privacy.** Helix credentials are excluded from Android backup
+  and device transfer. Streamlink cookies are limited to the stream's own host,
+  and bulk liveness checks use a separate session per worker.
+- **Build and cleanup.** CI Python engine tests use Streamlink 8.6.3 to match
+  the APK. The unused update reminder setting and dead library panel were
+  removed.
+
+### Fixed
+
+- **Engine session and error details.** A session setup failure now returns the
+  normal structured error details, and network failures keep their network
+  classification instead of looking like plugin errors.
+
 ## [1.2.5] - 2026-12-16
 
 ### Added
@@ -558,7 +601,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.5...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.6...HEAD
+[1.2.6]: https://github.com/snowballons/tukiwatch/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/snowballons/tukiwatch/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/snowballons/tukiwatch/compare/v1.2.2...v1.2.3

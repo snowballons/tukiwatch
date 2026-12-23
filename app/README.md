@@ -4,7 +4,7 @@ Android app that resolves and plays live streams **on-device** — Streamlink ru
 inside the APK via Chaquopy, with no backend server. Kotlin Multiplatform +
 Compose.
 
-Current version: **1.2.5** (`versionCode 20`), declared in
+Current version: **1.2.6** (`versionCode 21`), declared in
 [`gradle.properties`](gradle.properties) and consumed by the Android and desktop
 builds.
 

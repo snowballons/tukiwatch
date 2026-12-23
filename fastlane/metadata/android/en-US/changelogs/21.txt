@@ -1,0 +1,5 @@
+- Discover constant live streams now open Add Stream with the link filled in, and catalog sites have verified live links
+- No internet now shows a clear message at once for preview, quick add and playback instead of waiting for a timeout
+- Error cards show a short title and Retry button; raw engine text is under Details
+- Favourite changes show at once, and the splash intro is shorter
+- Helix credentials are excluded from backups, and playback asks for notification permission on Android 13+
