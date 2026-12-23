@@ -41,6 +41,13 @@ object SiteCatalog {
             .sortedWith(compareBy({ PRESET_ORDER[it.curatedPreset] ?: Int.MAX_VALUE }, { it.id }))
     }
 
+    /** Sites with verified constant live URLs for one-tap add. */
+    val constantSites: List<SupportedSite> by lazy {
+        sites
+            .filter { it.hasConstantStreams }
+            .sortedWith(compareBy({ it.name.lowercase() }, { it.id }))
+    }
+
     /** Long-tail sites shown after quick presets in the default A-Z view. */
     val longTailSites: List<SupportedSite> by lazy {
         sites

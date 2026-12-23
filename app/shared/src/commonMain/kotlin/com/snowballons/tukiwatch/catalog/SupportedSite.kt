@@ -2,6 +2,13 @@ package com.snowballons.tukiwatch.catalog
 
 import kotlinx.serialization.Serializable
 
+/** One verified, fixed live URL for a catalog site (no channel search needed). */
+@Serializable
+data class ConstantStream(
+    val label: String,
+    val url: String,
+)
+
 /**
  * One built-in Streamlink plugin from the pinned 8.6.3 catalog.
  *
@@ -24,6 +31,7 @@ data class SupportedSite(
     val arguments: List<String> = emptyList(),
     val metadata: List<String> = emptyList(),
     val curatedPreset: String? = null,
+    val constantStreams: List<ConstantStream> = emptyList(),
 ) {
     val supportsLive: Boolean get() = "live" in types
     val supportsVod: Boolean get() = "vod" in types
@@ -34,6 +42,9 @@ data class SupportedSite(
 
     /** True when one of the 20 Add Stream quick presets already has a template. */
     val hasQuickPreset: Boolean get() = curatedPreset != null
+
+    /** True when the site has verified fixed live URL(s) for one-tap add. */
+    val hasConstantStreams: Boolean get() = constantStreams.isNotEmpty()
 }
 
 /** Filter chips on Discover, evaluated against the committed catalog. */

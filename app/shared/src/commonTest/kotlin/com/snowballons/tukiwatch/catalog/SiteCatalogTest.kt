@@ -84,6 +84,41 @@ class SiteCatalogTest {
     }
 
     @Test
+    fun constantStreamsAreCuratedAndMatchCatalogDomains() {
+        assertEquals(21, SiteCatalog.constantSites.size)
+        assertEquals(21, SiteCatalog.sites.count { it.hasConstantStreams })
+        assertEquals(37, SiteCatalog.constantSites.sumOf { it.constantStreams.size })
+        assertEquals(12, SiteCatalog.constantSites.count { it.constantStreams.size == 1 })
+        assertEquals(9, SiteCatalog.constantSites.count { it.constantStreams.size > 1 })
+        assertTrue(SiteCatalog.constantSites.none { it.hasQuickPreset })
+        assertTrue(SiteCatalog.quickSites.none { it.hasConstantStreams })
+
+        val allUrls = SiteCatalog.constantSites.flatMap { site -> site.constantStreams.map { it.url } }
+        assertEquals(allUrls.size, allUrls.toSet().size)
+        SiteCatalog.constantSites.forEach { site ->
+            assertTrue(site.constantStreams.isNotEmpty(), "Empty constant list on ${site.id}")
+            site.constantStreams.forEach { stream ->
+                assertTrue(stream.label.isNotBlank(), "Blank label on ${site.id}")
+                assertTrue(stream.url.startsWith("https://"), "Not HTTPS on ${site.id}: ${stream.url}")
+                val host = assertNotNull(SiteCatalog.hostFromUrl(stream.url))
+                assertNotNull(
+                    SiteCatalog.matchingDomain(site, host),
+                    "Host $host is not listed for ${site.id}",
+                )
+            }
+        }
+
+        val ard = assertNotNull(SiteCatalog.find("ard_mediathek"))
+        assertEquals(
+            listOf("https://www.ardmediathek.de/live"),
+            ard.constantStreams.map { it.url },
+        )
+        val turkuvaz = assertNotNull(SiteCatalog.find("turkuvaz"))
+        assertEquals(8, turkuvaz.constantStreams.size)
+        assertEquals("ATV", turkuvaz.constantStreams.first { it.url.contains("atv.com.tr") }.label)
+    }
+
+    @Test
     fun quickPresetMappingIsHonest() {
         assertEquals(17, SiteCatalog.quickSites.size)
         assertEquals(115, SiteCatalog.longTailSites.size)
