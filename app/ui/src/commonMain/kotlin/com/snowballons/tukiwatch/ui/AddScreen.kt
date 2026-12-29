@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.ErrorDetails
+import com.snowballons.tukiwatch.net.ErrorDetailsFactory
 import com.snowballons.tukiwatch.catalog.SiteCatalog
 import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.isNetworkError
@@ -419,12 +420,9 @@ fun AddScreen(
             )
 
             if (result.status == "error") {
-                val details = result.errorDetails ?: ErrorDetails(
-                    type = result.error ?: "unexpected",
-                    error = "Could not resolve stream",
+                val details = result.errorDetails ?: ErrorDetailsFactory.unexpected(
                     message = result.message,
-                    reason = "Stream resolution failed",
-                    alternative = null,
+                    type = result.error ?: "unexpected",
                     errorClass = if (
                         result.message != null &&
                         isNetworkError(RuntimeException(result.message))

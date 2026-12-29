@@ -10,6 +10,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
+import com.snowballons.tukiwatch.net.ErrorDetailsFactory
 import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.isNetworkError
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +38,8 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
             val module = Python.getInstance().getModule("stream_engine")
             if (url != null) module.callAttr("warmup", url) else module.callAttr("warmup")
             true
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
         } catch (_: Exception) {
             false
         }
@@ -70,19 +73,14 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
                     "bridge=${SystemClock.elapsedRealtime() - t0}ms"
             )
             parsed
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
         } catch (e: Exception) {
             EngineResult(
                 status = "error",
                 error = "unexpected",
                 message = "${e.javaClass.simpleName}: ${e.message}",
-                errorDetails = ErrorDetails(
-                    type = "unexpected",
-                    error = "Unexpected error: ${e.message}",
-                    message = "${e.javaClass.simpleName}: ${e.message}",
-                    reason = "Kotlin/Python bridge failure",
-                    alternative = null,
-                    errorClass = if (isNetworkError(e)) NETWORK_ERROR_CLASS else "unexpected"
-                )
+                errorDetails = ErrorDetailsFactory.bridgeFailure(e),
             )
         }
     }
@@ -92,19 +90,14 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
             try {
                 val raw = call<String>("check_status", url, optionsJson)
                 json.decodeFromString(StreamStatus.serializer(), raw)
+            } catch (c: kotlinx.coroutines.CancellationException) {
+                throw c
             } catch (e: Exception) {
                 StreamStatus(
                     url = url,
                     status = "error",
                     error = "${e.javaClass.simpleName}: ${e.message}",
-                    errorDetails = ErrorDetails(
-                        type = "unexpected",
-                        error = "Unexpected error: ${e.message}",
-                        message = "${e.javaClass.simpleName}: ${e.message}",
-                        reason = "Kotlin/Python bridge failure",
-                        alternative = null,
-                        errorClass = if (isNetworkError(e)) NETWORK_ERROR_CLASS else "unexpected"
-                    )
+                    errorDetails = ErrorDetailsFactory.bridgeFailure(e),
                 )
             }
         }
@@ -119,17 +112,12 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
             val urlsJson = json.encodeToString(urls)
             val raw = call<String>("check_status_bulk", urlsJson, optionsJson, maxWorkers.toString())
             json.decodeFromString<List<StreamStatus>>(raw)
+        } catch (c: kotlinx.coroutines.CancellationException) {
+            throw c
         } catch (e: Exception) {
             // Do not retry every URL one by one when the bridge itself failed.
             val message = "${e.javaClass.simpleName}: ${e.message}"
-            val details = ErrorDetails(
-                type = "unexpected",
-                error = "Unexpected error: ${e.message}",
-                message = message,
-                reason = "Kotlin/Python bridge failure",
-                alternative = null,
-                errorClass = if (isNetworkError(e)) NETWORK_ERROR_CLASS else "unexpected",
-            )
+            val details = ErrorDetailsFactory.bridgeFailure(e)
             urls.map { url ->
                 StreamStatus(
                     url = url,

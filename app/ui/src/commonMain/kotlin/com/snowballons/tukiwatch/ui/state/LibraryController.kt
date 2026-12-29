@@ -9,6 +9,7 @@ import com.snowballons.tukiwatch.liveness.LiveStream
 import com.snowballons.tukiwatch.liveness.LivenessRepository
 import com.snowballons.tukiwatch.model.UrlKey
 import com.snowballons.tukiwatch.ui.StreamUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -139,6 +140,8 @@ class LibraryController(
                     if (added) liveness.refreshUrl(url)
                     message = if (added) "Saved to My List." else "Already in My List."
                 }
+            } catch (c: CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 isFavorite = previousIsFavorite
                 favoriteUrls = previousUrls
@@ -167,6 +170,8 @@ class LibraryController(
                 val added = favorites.addFavorite(name, trimmedUrl)
                 if (added) liveness.refreshUrl(trimmedUrl)
                 message = if (added) "Saved '$name' to My List." else "'$name' is already in My List."
+            } catch (c: CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 favoriteUrls = previousUrls
                 if (key == normalizeUrl(currentUrl)) isFavorite = previousIsFavorite
@@ -194,6 +199,8 @@ class LibraryController(
                 liveness.removeRow(id)
                 if (currentUrl.isNotEmpty()) isFavorite = favorites.isFavorite(currentUrl)
                 message = "Removed from My List."
+            } catch (c: CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 favoriteUrls = previousUrls
                 isFavorite = previousIsFavorite
@@ -212,6 +219,8 @@ class LibraryController(
                 val payload = FavoritesBackup.serialize(saved, nowIso())
                 io.write(payload)
                 message = "Exported ${saved.size} favorite(s)."
+            } catch (c: CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 message = "Export failed: ${t.message}"
             } finally {
@@ -229,6 +238,8 @@ class LibraryController(
                 if (currentUrl.isNotEmpty()) isFavorite = favorites.isFavorite(currentUrl)
                 message = "Imported ${outcome.imported}, skipped ${outcome.skipped}."
                 liveness.refresh()
+            } catch (c: CancellationException) {
+                throw c
             } catch (t: Throwable) {
                 message = "Import failed: ${t.message}"
             } finally {

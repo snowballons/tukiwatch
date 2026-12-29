@@ -7,6 +7,7 @@ import com.snowballons.tukiwatch.EngineResult
 import com.snowballons.tukiwatch.ErrorDetails
 import com.snowballons.tukiwatch.StreamEngine
 import com.snowballons.tukiwatch.StreamItem
+import com.snowballons.tukiwatch.net.ErrorDetailsFactory
 import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
 import com.snowballons.tukiwatch.net.isNetworkError
@@ -134,11 +135,17 @@ class StreamController(
         playerError = null
         behindLiveRetries = 0
         codecFallbackDone = false
+        errorDetails = null
         try {
             player.play(item)
             status = "Playing ${item.quality} (${item.kind})"
         } catch (e: Exception) {
-            playerError = "Play failed: ${e.message}"
+            playerError = "Could not start playback."
+            errorDetails = ErrorDetailsFactory.unexpected(
+                message = "${e::class.simpleName}: ${e.message}",
+                reason = "Playback could not start",
+                error = "Playback failed",
+            )
         }
     }
 
@@ -173,8 +180,18 @@ class StreamController(
                 status = OFFLINE_MESSAGE
             }
             PlayerFailure.ACCESS_DENIED -> recoverAccessDenied(description)
-            PlayerFailure.OTHER -> playerError = "Player error $description"
+            PlayerFailure.OTHER -> showPlayerProblem(description)
         }
+    }
+
+    /** Friendly line in [playerError]; the technical text stays in details. */
+    private fun showPlayerProblem(description: String) {
+        playerError = "Playback stopped because of a problem with this stream."
+        errorDetails = ErrorDetailsFactory.unexpected(
+            message = description,
+            reason = "The player reported an error",
+            error = "Playback failed",
+        )
     }
 
     /**
@@ -194,7 +211,12 @@ class StreamController(
             resolveAndPlay(url, forceRefresh = true)
             return
         }
-        playerError = "Player error $description"
+        playerError = "This stream cannot be played right now."
+        errorDetails = ErrorDetailsFactory.unexpected(
+            message = description,
+            reason = "The stream server rejected the request",
+            error = "Stream access denied",
+        )
     }
 
     /** Official live-edge recovery: rejoin at the default (live-edge) position. */
@@ -209,7 +231,12 @@ class StreamController(
                 player.seekToLiveEdge()
                 status = "Reconnected to live edge (attempt $behindLiveRetries)"
             } catch (e: Exception) {
-                playerError = "Reconnect failed: ${e.message}"
+                playerError = "Could not reconnect to the live edge."
+                errorDetails = ErrorDetailsFactory.unexpected(
+                    message = "${e::class.simpleName}: ${e.message}",
+                    reason = "Live-edge rejoin failed",
+                    error = "Reconnect failed",
+                )
             }
             return
         }
@@ -228,7 +255,12 @@ class StreamController(
             it.quality.startsWith("h264") && it.quality != current?.quality
         }
         if (codecFallbackDone || alt == null) {
-            playerError = "Player error $description"
+            playerError = "This stream format is not supported on this device."
+            errorDetails = ErrorDetailsFactory.unexpected(
+                message = description,
+                reason = "No other quality could be played",
+                error = "Playback failed",
+            )
             return
         }
         playerError = null
@@ -327,14 +359,7 @@ class StreamController(
                 val details = if (isNetworkError(t)) {
                     networkErrorDetails()
                 } else {
-                    ErrorDetails(
-                        type = "unexpected",
-                        error = "Unexpected error",
-                        message = message,
-                        reason = "Stream resolution failed",
-                        alternative = null,
-                        errorClass = "unexpected",
-                    )
+                    ErrorDetailsFactory.unexpected(message = message)
                 }
                 errorDetails = details
                 val failed = EngineResult(
@@ -352,7 +377,7 @@ class StreamController(
                 status = if (details.isOfflineError()) {
                     details.userMessage()
                 } else {
-                    "Error ${details.type ?: "unexpected"}: $message"
+                    "Could not load this stream."
                 }
                 extracting = false
                 return@launch
@@ -364,12 +389,9 @@ class StreamController(
             }
             val details = full.errorDetails ?: if (full.status == "error" || full.error != null) {
                 val msg = full.message.orEmpty()
-                ErrorDetails(
-                    type = full.error ?: "unexpected",
-                    error = "Could not resolve stream",
+                ErrorDetailsFactory.unexpected(
                     message = full.message,
-                    reason = "Stream resolution failed",
-                    alternative = null,
+                    type = full.error ?: "unexpected",
                     errorClass = if (msg.isNotBlank() && isNetworkError(RuntimeException(msg))) {
                         NETWORK_ERROR_CLASS
                     } else {
@@ -387,7 +409,7 @@ class StreamController(
                 status = if (details != null && details.isOfflineError()) {
                     details.userMessage()
                 } else {
-                    "Error ${full.error ?: "unknown"}: ${full.message}"
+                    "Could not load this stream."
                 }
                 extracting = false
                 return@launch
@@ -425,6 +447,8 @@ class StreamController(
                 metadata = full
                 if (!silent) status = "Found ${full.streams.size} qualities"
             }
+        } catch (c: CancellationException) {
+            throw c
         } catch (_: Exception) {
         }
     }

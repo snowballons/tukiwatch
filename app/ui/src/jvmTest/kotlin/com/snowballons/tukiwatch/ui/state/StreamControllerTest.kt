@@ -103,7 +103,7 @@ class StreamControllerTest {
 
         c.resolveAndPlay("https://example.com/stream")
 
-        assertTrue(c.status.startsWith("Error no_plugin"))
+        assertEquals("Could not load this stream.", c.status)
         assertNotNull(c.errorDetails)
         assertNull(c.selected)
     }
@@ -134,7 +134,7 @@ class StreamControllerTest {
         c.resolveAndPlay("https://example.com/stream")
 
         assertFalse(c.extracting)
-        assertTrue(c.status.startsWith("Error unexpected"))
+        assertEquals("Could not load this stream.", c.status)
         assertTrue(c.errorDetails?.message.orEmpty().contains("bridge died"))
     }
 
@@ -251,7 +251,8 @@ class StreamControllerTest {
 
         c.onPlayerFailure(PlayerFailure.CODEC_UNSUPPORTED, "DECODER_INIT_FAILED: hevc")
 
-        assertEquals("Player error DECODER_INIT_FAILED: hevc", c.playerError)
+        assertEquals("This stream format is not supported on this device.", c.playerError)
+        assertTrue(c.errorDetails?.message.orEmpty().contains("DECODER_INIT_FAILED"))
     }
 
     @Test
@@ -279,7 +280,8 @@ class StreamControllerTest {
         c.onPlayerFailure(PlayerFailure.ACCESS_DENIED, "BAD_HTTP_STATUS: 403")
 
         assertEquals(2, engine.resolveCalls)
-        assertEquals("Player error BAD_HTTP_STATUS: 403", c.playerError)
+        assertEquals("This stream cannot be played right now.", c.playerError)
+        assertTrue(c.errorDetails?.message.orEmpty().contains("BAD_HTTP_STATUS"))
     }
 
     @Test
