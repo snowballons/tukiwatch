@@ -61,7 +61,8 @@ jobs:
 
       - name: Android lint
         working-directory: app
-        run: ./gradlew :androidApp:lintDebug -Pchaquopy.buildPython=python3.11 --stacktrace
+        # Product flavors give one debug variant per ABI; sources are shared.
+        run: ./gradlew :androidApp:lintArm64Debug -Pchaquopy.buildPython=python3.11 --stacktrace
 
       - name: Build debug APK
         working-directory: app

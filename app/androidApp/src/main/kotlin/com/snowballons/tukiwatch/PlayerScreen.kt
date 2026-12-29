@@ -1,15 +1,11 @@
 package com.snowballons.tukiwatch
 
 import android.app.Activity
-import android.content.pm.ActivityInfo
 import android.graphics.Rect
-import android.os.Build
 import android.view.View
-import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -36,24 +32,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,12 +62,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -90,11 +73,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.ui.PlayerView
 import com.snowballons.tukiwatch.net.userMessage
-import com.snowballons.tukiwatch.ui.StatusPill
-import com.snowballons.tukiwatch.ui.StreamErrorCard
 import com.snowballons.tukiwatch.ui.StreamUtils
 import com.snowballons.tukiwatch.ui.TukiIcons
-import com.snowballons.tukiwatch.ui.state.StreamController
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 import kotlinx.coroutines.delay
@@ -175,78 +155,15 @@ fun FullPlayerScreen(
     // full-bleed — it is just a small window over the app.
     val fullBleed = (isFullscreen || isInPip) && !minimized
 
-    /** Applies immersive mode to the current window. Safe to call repeatedly. */
-    fun applyImmersiveBars() {
-        activity?.window?.let { win ->
-            WindowInsetsControllerCompat(win, win.decorView).apply {
-                hide(WindowInsetsCompat.Type.systemBars())
-                systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        }
-    }
-
-    /** Hides system bars and locks landscape for a true fullscreen experience. */
-    fun enterFullscreen() {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        activity?.window?.let { win ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                win.attributes = win.attributes.apply {
-                    layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-        }
-        applyImmersiveBars()
-    }
-
-    // The first hide request can land before the window has focus, and a
-    // focus change (dialog, transient bar swipe) can bring the bars back.
-    // Re-apply immersion whenever fullscreen is active or the window resumes
-    // focus while fullscreen is still on.
-    LaunchedEffect(isFullscreen) {
-        if (isFullscreen) {
-            applyImmersiveBars()
-            delay(120)
-            applyImmersiveBars()
-        }
-    }
-
-    /**
-     * Restores portrait/unspecified orientation and shows system bars.
-     *
-     * Cutout mode is restored to SHORT_EDGES (not DEFAULT): this app is
-     * edge-to-edge and draws under the transparent status/nav bars, so it
-     * must also be allowed to draw under the cutout in portrait. DEFAULT
-     * forces the system to reserve the cutout strip at the window level and
-     * clips content out of it — which can't be undone by consumeWindowInsets
-     * because it's a hard window constraint, not an inset. That left a
-     * persistent right-side gap on cutout devices after exiting fullscreen,
-     * visible across every screen until the process restarted.
-     */
-    fun exitFullscreen() {
-        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        activity?.window?.let { win ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                win.attributes = win.attributes.apply {
-                    layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                }
-            }
-            WindowInsetsControllerCompat(win, win.decorView)
-                .show(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-
     fun leaveFullscreen() {
         isFullscreen = false
         showFullscreenInfo = false
-        exitFullscreen()
+        exitFullscreen(activity)
     }
 
     // Restore system bars/orientation when the player screen is dismissed
     DisposableEffect(Unit) {
-        onDispose { if (isFullscreen) exitFullscreen() }
+        onDispose { if (isFullscreen) exitFullscreen(activity) }
     }
 
     // Back exits fullscreen first; the app shell's handler closes the player.
@@ -293,7 +210,7 @@ fun FullPlayerScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     playerView?.onResume()
                     vm.onResumeForeground()
-                    if (isFullscreen) applyImmersiveBars()
+                    if (isFullscreen) applyImmersiveBars(activity)
                     handingOff = false
                 }
                 else -> {}
@@ -611,7 +528,7 @@ fun FullPlayerScreen(
                 onToggleFavorite = onToggleFavorite,
                 onToggleFullscreen = {
                     isFullscreen = true
-                    enterFullscreen()
+                    enterFullscreen(activity)
                 },
                 onToggleInfo = {},
             )
@@ -757,419 +674,26 @@ fun FullPlayerScreen(
     // Join-the-live-stream nudge: raised after the configured watch time and
     // never repeated for the same stream in this session.
     if (showJoinReminder) {
-        AlertDialog(
-            onDismissRequest = { showJoinReminder = false },
-            title = { Text("Join the live stream?") },
-            text = {
-                Column {
-                    Text(
-                        text = "You've been watching $streamerName for a while. " +
-                            "Open the official app to join chat and take part while the stream is live."
-                    )
-                    TextButton(
-                        onClick = {
-                            showJoinReminder = false
-                            onDisableJoinReminder()
-                        },
-                    ) {
-                        Text(
-                            text = "Don't remind me again",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
+        JoinReminderDialog(
+            streamerName = streamerName,
+            onJoin = {
+                showJoinReminder = false
+                openOfficialStream()
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showJoinReminder = false
-                        openOfficialStream()
-                    },
-                ) {
-                    Text("Join live")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showJoinReminder = false }) {
-                    Text("Later")
-                }
+            onDismiss = { showJoinReminder = false },
+            onDisableJoinReminder = {
+                showJoinReminder = false
+                onDisableJoinReminder()
             },
         )
     }
 
     // Quality Picker Bottom-Sheet Modal
     if (showQualitySheet) {
-        val directQualities = controller.orderedQualities()
-        ModalBottomSheet(
-            onDismissRequest = { showQualitySheet = false },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Select Stream Quality",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = { showQualitySheet = false }) {
-                        Text("Done")
-                    }
-                }
-                Text(
-                    text = "Direct video stream renditions",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(directQualities, key = { it.quality }) { item ->
-                        val isSelected = item.quality == controller.selected?.quality
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                    else Color.Transparent
-                                )
-                                .clickable {
-                                    controller.play(item)
-                                    showQualitySheet = false
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = item.quality,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                    if (item.quality.contains("source", ignoreCase = true) || item.quality.contains("best", ignoreCase = true)) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(palette.liveWash)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = "HD / SOURCE",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = palette.live
-                                            )
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = if (item.url?.contains(".m3u8") == true) "HLS Live Stream" else "Direct Stream",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            if (isSelected) {
-                                Text(
-                                    text = "✓",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(24.dp))
-            }
-        }
-    }
-}
-
-/**
- * Header row shared by the normal and immersive layouts.
- *
- * [onBack] collapses (or leaves immersive fullscreen); only [onClose] stops the
- * stream, so leaving the player never silently kills playback.
- */
-@Composable
-private fun PlayerHeader(
-    streamerName: String,
-    platform: String?,
-    platformColor: Color,
-    isFavorite: Boolean?,
-    isFullscreen: Boolean,
-    showInfo: Boolean,
-    infoHasError: Boolean = false,
-    onBack: () -> Unit,
-    onClose: () -> Unit,
-    onToggleFavorite: () -> Unit,
-    onToggleFullscreen: () -> Unit,
-    onToggleInfo: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentColor: Color = MaterialTheme.colorScheme.onSurface,
-) {
-    Row(
-        modifier = modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                imageVector = if (isFullscreen) TukiIcons.ArrowBack else TukiIcons.Minimize,
-                contentDescription = if (isFullscreen) "Exit fullscreen" else "Minimize player",
-                tint = contentColor,
-            )
-        }
-
-        Spacer(Modifier.width(8.dp))
-
-        Text(
-            text = streamerName,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+        PlayerQualitySheet(
+            controller = controller,
+            onDismiss = { showQualitySheet = false },
         )
-
-        platform?.let {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(platformColor.copy(alpha = 0.2f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = it.uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = platformColor,
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-        }
-
-        IconButton(onClick = onToggleFavorite) {
-            Icon(
-                imageVector = if (isFavorite == true) TukiIcons.Star else TukiIcons.StarOutline,
-                contentDescription = if (isFavorite == true) "Favorited" else "Favorite",
-                tint = if (isFavorite == true) MaterialTheme.colorScheme.primary else contentColor,
-            )
-        }
-
-        if (isFullscreen) {
-            IconButton(onClick = onToggleInfo) {
-                Icon(
-                    imageVector = TukiIcons.Info,
-                    contentDescription = if (showInfo) "Hide stream info" else "Show stream info",
-                    tint = when {
-                        infoHasError -> MaterialTheme.colorScheme.error
-                        showInfo -> MaterialTheme.colorScheme.primary
-                        else -> contentColor
-                    },
-                )
-            }
-        }
-
-        IconButton(onClick = onToggleFullscreen) {
-            Icon(
-                imageVector = if (isFullscreen) TukiIcons.FullscreenExit else TukiIcons.Fullscreen,
-                contentDescription = if (isFullscreen) "Exit fullscreen" else "Enter fullscreen",
-                tint = contentColor,
-            )
-        }
-
-        IconButton(onClick = onClose) {
-            Icon(
-                imageVector = TukiIcons.Close,
-                contentDescription = "Stop playback",
-                tint = contentColor,
-            )
-        }
-    }
-}
-
-/** Title, status, metadata, errors, quality switcher and actions. */
-@Composable
-private fun StreamInfoContent(
-    controller: StreamController,
-    streamMetadata: EngineResult?,
-    streamerName: String,
-    platform: String?,
-    platformColor: Color,
-    isFavorite: Boolean?,
-    onToggleFavorite: () -> Unit,
-    onOpenQuality: () -> Unit,
-    onOpenOfficialApp: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // Stream title
-        val displayTitle = streamMetadata?.title
-            ?.takeIf { it.isNotBlank() && it.lowercase() != "live" }
-            ?: if (controller.extracting) "Loading stream…" else "Live Stream"
-        Text(
-            text = displayTitle,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            // The player is not wrapped in a Surface, so LocalContentColor is
-            // the default black and would vanish against the dark chrome.
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        // Author & Live status row
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            StatusPill(streamMetadata?.status ?: "live")
-            Text(
-                text = streamerName,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-
-        // Category & Viewer count
-        val metaDetails = listOfNotNull(
-            streamMetadata?.category?.takeIf { it.isNotBlank() },
-            streamMetadata?.viewerCount?.let { "$it viewers" }
-        )
-        if (metaDetails.isNotEmpty()) {
-            Text(
-                text = metaDetails.joinToString("  •  "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        // Player error or structured bridge error
-        controller.playerError?.let { err ->
-            Text(
-                text = err,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
-        controller.errorDetails?.let { details ->
-            StreamErrorCard(
-                details = details,
-                onRetry = { controller.resolveAndPlay(controller.url, forceRefresh = true) },
-            )
-        }
-
-        // Quality switcher with bottom-sheet trigger
-        val directQualities = controller.orderedQualities()
-        if (directQualities.isNotEmpty()) {
-            val currentQualityName = controller.selected?.quality ?: directQualities.firstOrNull()?.quality ?: "Auto"
-
-            // Clickable Stream Quality card that triggers the modal bottom sheet
-            OutlinedCard(
-                onClick = onOpenQuality,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.outlinedCardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column {
-                        Text(
-                            text = "Stream Quality",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = currentQualityName,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "Change (${directQualities.size}) ▾",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-        }
-
-        // Action row: Save to My List + Open in Official App
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            // Only offer the action while it can still do something: once the
-            // stream is in My List, a static "★ Saved" button is dead weight on
-            // a screen that should be showing the stream. The header star still
-            // reflects and toggles the same state, so un-saving stays reachable.
-            if (isFavorite != true) {
-                OutlinedButton(
-                    onClick = onToggleFavorite,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (isFavorite == false) "+ Save" else "Save", maxLines = 1)
-                }
-            }
-
-            val targetPlatformName = platform?.replaceFirstChar { it.uppercase() } ?: "App"
-            OutlinedButton(
-                onClick = onOpenOfficialApp,
-                modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = platformColor
-                ),
-                border = BorderStroke(1.dp, platformColor.copy(alpha = 0.7f))
-            ) {
-                Text(
-                    text = "Open in $targetPlatformName ↗",
-                    maxLines = 1,
-                    fontWeight = FontWeight.SemiBold,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }
 
