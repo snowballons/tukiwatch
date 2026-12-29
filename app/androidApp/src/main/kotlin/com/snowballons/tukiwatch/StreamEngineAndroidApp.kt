@@ -18,16 +18,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
-    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
-
-    init {
+class ChaquopyStreamEngine(
+    appContext: Context,
+    /**
+     * Suspends until Chaquopy has started. `Python.start` is a blocking native
+     * import, so the app starts it on a background thread and every bridge call
+     * waits here. The default starts Python on whatever thread calls first, for
+     * callers that do not own the process (previews, tests).
+     */
+    private val awaitPython: suspend () -> Unit = {
         if (!Python.isStarted()) {
             Python.start(AndroidPlatform(appContext.applicationContext))
         }
-    }
+    },
+) : StreamEngine {
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
     override fun version(): String? = try {
+        if (!Python.isStarted()) return null
         Python.getInstance().getModule("stream_engine").callAttr("version").toString()
     } catch (_: Exception) {
         null
@@ -35,6 +43,7 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
 
     override suspend fun warmup(url: String?): Boolean = withContext(Dispatchers.IO) {
         try {
+            awaitPython()
             val module = Python.getInstance().getModule("stream_engine")
             if (url != null) module.callAttr("warmup", url) else module.callAttr("warmup")
             true
@@ -47,6 +56,7 @@ class ChaquopyStreamEngine(appContext: Context) : StreamEngine {
 
     private suspend fun <T : Any> call(attr: String, vararg args: Any): T =
         withContext(Dispatchers.IO) {
+            awaitPython()
             val module = Python.getInstance().getModule("stream_engine")
             module.callAttr(attr, *args).toString() as T
         }

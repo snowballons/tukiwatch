@@ -11,6 +11,7 @@ import com.snowballons.tukiwatch.liveness.StreamlinkLivenessSource
 import com.snowballons.tukiwatch.prefs.PrefsRepository
 import com.snowballons.tukiwatch.prefs.createPrefsDataStore
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,7 +27,16 @@ import kotlinx.coroutines.launch
 class TukiWatchApp : Application() {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    val engine: ChaquopyStreamEngine by lazy { ChaquopyStreamEngine(this) }
+    /**
+     * Completed once Chaquopy is up. `Python.start` blocks for about a second on
+     * slow hardware, so it runs on [appScope] instead of the main thread; every
+     * engine call waits on this gate rather than the first frame paying for it.
+     */
+    private val pythonStarted = CompletableDeferred<Unit>()
+
+    val engine: ChaquopyStreamEngine by lazy {
+        ChaquopyStreamEngine(this, awaitPython = { pythonStarted.await() })
+    }
 
     val favorites: FavoritesRepository by lazy {
         FavoritesRepository(createFavoritesDriver(this), Dispatchers.IO)
@@ -53,10 +63,15 @@ class TukiWatchApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (!Python.isStarted()) {
-            Python.start(AndroidPlatform(this))
-        }
         appScope.launch {
+            try {
+                if (!Python.isStarted()) Python.start(AndroidPlatform(this@TukiWatchApp))
+            } catch (_: Throwable) {
+                // A failed start is reported by the first engine call, which
+                // returns its own bridge error.
+            } finally {
+                pythonStarted.complete(Unit)
+            }
             liveness.preload()
             try {
                 val module = Python.getInstance().getModule("stream_engine")
