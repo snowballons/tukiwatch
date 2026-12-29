@@ -113,5 +113,7 @@ private fun PlaybackException.toPlayerFailure(): PlayerFailure = when (errorCode
     PlaybackException.ERROR_CODE_DECODING_FAILED -> PlayerFailure.CODEC_UNSUPPORTED
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> PlayerFailure.NETWORK
+    // 401/403 from the CDN: usually an expired tokenized stream URL.
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS -> PlayerFailure.ACCESS_DENIED
     else -> PlayerFailure.OTHER
 }

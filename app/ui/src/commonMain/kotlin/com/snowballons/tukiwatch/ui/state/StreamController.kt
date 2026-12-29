@@ -48,6 +48,9 @@ enum class PlayerFailure {
     BEHIND_LIVE_WINDOW,
     CODEC_UNSUPPORTED,
     NETWORK,
+
+    /** The CDN rejected the media URL (expired token / 401 / 403). */
+    ACCESS_DENIED,
     OTHER,
 }
 
@@ -71,6 +74,7 @@ class StreamController(
     companion object {
         const val CACHE_TTL_MS = 45 * 60 * 1000L
         const val MAX_BEHIND_LIVE_RETRIES = 3
+        const val MAX_ACCESS_DENIED_RETRIES = 1
         const val BEHIND_LIVE_WINDOW_MS = 30 * 1000L
     }
 
@@ -87,6 +91,8 @@ class StreamController(
     private var job: Job? = null
     private var behindLiveRetries = 0
     private var lastBehindLiveMs = 0L
+    private var accessDeniedRetries = 0
+    private var lastAccessDeniedMs = 0L
     private var backgroundPaused = false
     private var codecFallbackDone = false
 
@@ -166,8 +172,29 @@ class StreamController(
                 playerError = null
                 status = OFFLINE_MESSAGE
             }
+            PlayerFailure.ACCESS_DENIED -> recoverAccessDenied(description)
             PlayerFailure.OTHER -> playerError = "Player error $description"
         }
+    }
+
+    /**
+     * A cached media URL carries a token. Once it expires the CDN answers 401/403,
+     * so clear that entry and resolve once more. The retry budget is one per
+     * 30 s window, so a genuinely forbidden stream does not loop.
+     */
+    private fun recoverAccessDenied(description: String) {
+        val now = nowMs()
+        if (now - lastAccessDeniedMs > BEHIND_LIVE_WINDOW_MS) accessDeniedRetries = 0
+        lastAccessDeniedMs = now
+        accessDeniedRetries++
+        if (accessDeniedRetries <= MAX_ACCESS_DENIED_RETRIES) {
+            playerError = null
+            cache.remove(url)
+            status = "Stream URL rejected — re-extracting..."
+            resolveAndPlay(url, forceRefresh = true)
+            return
+        }
+        playerError = "Player error $description"
     }
 
     /** Official live-edge recovery: rejoin at the default (live-edge) position. */

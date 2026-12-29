@@ -255,6 +255,34 @@ class StreamControllerTest {
     }
 
     @Test
+    fun accessDeniedDropsTheCachedUrlAndResolvesOnce() {
+        val engine = FakeEngine(online(h264))
+        val player = FakePlayer()
+        val c = controller(engine, player)
+        c.resolveAndPlay("https://www.twitch.tv/x")
+        assertEquals(1, engine.resolveCalls)
+
+        c.onPlayerFailure(PlayerFailure.ACCESS_DENIED, "BAD_HTTP_STATUS: 403")
+
+        assertEquals(2, engine.resolveCalls)
+        assertNull(c.playerError)
+        assertEquals("Playing h264_720 (HLS)", c.status)
+    }
+
+    @Test
+    fun repeatedAccessDeniedStopsRetryingAndReportsTheError() {
+        val engine = FakeEngine(online(h264))
+        val c = controller(engine)
+        c.resolveAndPlay("https://www.twitch.tv/x")
+
+        c.onPlayerFailure(PlayerFailure.ACCESS_DENIED, "BAD_HTTP_STATUS: 403")
+        c.onPlayerFailure(PlayerFailure.ACCESS_DENIED, "BAD_HTTP_STATUS: 403")
+
+        assertEquals(2, engine.resolveCalls)
+        assertEquals("Player error BAD_HTTP_STATUS: 403", c.playerError)
+    }
+
+    @Test
     fun behindLiveWindowSeeksThenReResolvesAfterRetries() {
         val engine = FakeEngine(online(h264))
         val player = FakePlayer()
