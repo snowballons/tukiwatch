@@ -122,6 +122,10 @@ private val timeBarViews = intArrayOf(
  * [minimized] = true), which is what lets the surface slide instead of
  * detaching and flashing black.
  */
+// PlayerView's button toggles are marked UnstableApi in Media3. They are the
+// documented way to hide the transport buttons; AndroidX's own opt-in marker is
+// used here because lint reads that one.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FullPlayerScreen(

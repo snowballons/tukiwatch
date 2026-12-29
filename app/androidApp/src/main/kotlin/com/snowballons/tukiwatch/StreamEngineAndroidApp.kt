@@ -140,6 +140,9 @@ class ChaquopyStreamEngine(
     }
 }
 
+// HlsMediaSource and the HTTP data source are marked UnstableApi in Media3;
+// they are the documented way to play these streams, so opt in here.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun playStream(player: ExoPlayer, item: StreamItem) {
     val streamUrl = item.url
     requireNotNull(streamUrl) { "StreamItem has no direct URL (kind=${item.kind})" }

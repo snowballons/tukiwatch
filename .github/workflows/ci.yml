@@ -53,15 +53,26 @@ jobs:
 
       - name: Shared and UI tests
         working-directory: app
-        run: ./gradlew :shared:jvmTest :ui:jvmTest --stacktrace
+        run: ./gradlew :shared:jvmTest :ui:jvmTest :shared:testAndroidHostTest --stacktrace
 
       - name: Desktop harness tests
         working-directory: app
         run: xvfb-run -a ./gradlew :desktopApp:test --stacktrace
 
+      - name: Android lint
+        working-directory: app
+        run: ./gradlew :androidApp:lintDebug -Pchaquopy.buildPython=python3.11 --stacktrace
+
       - name: Build debug APK
         working-directory: app
         run: ./gradlew :androidApp:assembleDebug -Pchaquopy.buildPython=python3.11 --stacktrace
+
+      # The release variant falls back to the debug keystore when no signing
+      # properties are set, so this checks that the release build compiles and
+      # that R8 rules stay valid. It is not a signed store build.
+      - name: Build release APK
+        working-directory: app
+        run: ./gradlew :androidApp:assembleRelease -Pchaquopy.buildPython=python3.11 --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
