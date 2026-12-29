@@ -8,6 +8,7 @@ import com.snowballons.tukiwatch.db.createFavoritesDriver
 import com.snowballons.tukiwatch.liveness.JsonFileLivenessCache
 import com.snowballons.tukiwatch.liveness.LivenessRepository
 import com.snowballons.tukiwatch.liveness.StreamlinkLivenessSource
+import com.snowballons.tukiwatch.prefs.AndroidTokenCipher
 import com.snowballons.tukiwatch.prefs.PrefsRepository
 import com.snowballons.tukiwatch.prefs.createPrefsDataStore
 import java.io.File
@@ -42,7 +43,9 @@ class TukiWatchApp : Application() {
         FavoritesRepository(createFavoritesDriver(this), Dispatchers.IO)
     }
 
-    val prefs: PrefsRepository by lazy { PrefsRepository(createPrefsDataStore(this)) }
+    val prefs: PrefsRepository by lazy {
+        PrefsRepository(createPrefsDataStore(this), AndroidTokenCipher())
+    }
 
     val connectivity: AndroidDeviceConnectivity by lazy { AndroidDeviceConnectivity(this) }
 

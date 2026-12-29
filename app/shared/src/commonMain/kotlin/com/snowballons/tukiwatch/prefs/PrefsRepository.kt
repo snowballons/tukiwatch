@@ -83,7 +83,10 @@ data class Prefs(
  * (`createPrefsDataStore` on Android) so common code depends only on the
  * public `DataStore<Preferences>` contract.
  */
-class PrefsRepository(private val store: DataStore<Preferences>) {
+class PrefsRepository(
+    private val store: DataStore<Preferences>,
+    private val tokenCipher: TokenCipher = PlainTokenCipher,
+) {
 
     val prefs: Flow<Prefs> = store.data.map { entries ->
         Prefs(
@@ -116,7 +119,10 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
             hapticsEnabled = entries[HAPTICS_ENABLED] ?: true,
             reduceMotion = entries[REDUCE_MOTION] ?: false,
             helixClientId = entries[HELIX_CLIENT_ID]?.takeIf { it.isNotBlank() },
-            helixAccessToken = entries[HELIX_ACCESS_TOKEN]?.takeIf { it.isNotBlank() },
+            helixAccessToken = entries[HELIX_ACCESS_TOKEN]
+                ?.takeIf { it.isNotBlank() }
+                ?.let(tokenCipher::decrypt)
+                ?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -179,7 +185,7 @@ class PrefsRepository(private val store: DataStore<Preferences>) {
     suspend fun setHelixCredentials(clientId: String?, accessToken: String?) = store.edit { block ->
         if (clientId.isNullOrBlank()) block.remove(HELIX_CLIENT_ID) else block[HELIX_CLIENT_ID] = clientId
         if (accessToken.isNullOrBlank()) block.remove(HELIX_ACCESS_TOKEN)
-        else block[HELIX_ACCESS_TOKEN] = accessToken
+        else block[HELIX_ACCESS_TOKEN] = tokenCipher.encrypt(accessToken)
     }
 
     companion object {
