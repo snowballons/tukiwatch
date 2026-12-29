@@ -111,7 +111,17 @@ class LivenessRepository(
     private val batchSize: Int = 5,
     /** Wall-clock budget for one batch, so one slow URL cannot hold the tick. */
     private val batchTimeoutMs: Long = 20_000L,
+    /**
+     * Budget for a batch while the engine is still cold. The first call also
+     * pays Python start and the streamlink import, which on slow hardware costs
+     * more than a whole warm batch. Without this, the first refresh after launch
+     * timed out on every row.
+     */
+    private val coldBatchTimeoutMs: Long = 60_000L,
 ) {
+    /** True once a batch has come back; from then on the warm budget applies. */
+    @Volatile
+    private var engineWarm = false
     private val _streams = MutableStateFlow<List<LiveStream>>(emptyList())
     val streams: StateFlow<List<LiveStream>> = _streams.asStateFlow()
 
@@ -265,22 +275,27 @@ class LivenessRepository(
         favs.chunked(batchSize).forEachIndexed { batchIndex, batch ->
             val offset = batchIndex * batchSize
             val urls = batch.map { it.originalUrl }
-            val statuses = try {
-                withTimeoutOrNull(batchTimeoutMs) { source.statusBulk(urls) }
+            val budgetMs = if (engineWarm) batchTimeoutMs else coldBatchTimeoutMs
+            val finished = try {
+                withTimeoutOrNull(budgetMs) { source.statusBulk(urls) }
             } catch (t: CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 // One dead batch must not abort the other batches
                 if (isNetworkError(t)) sawNetworkFailure = true
                 null
-            } ?: run {
+            }
+            // A batch that came back proves the engine is up; later batches then
+            // get the shorter warm budget.
+            if (finished != null) engineWarm = true
+            val statuses = finished ?: run {
                 // Budget spent: report this batch as failed and carry on.
                 sawNetworkFailure = true
                 urls.map { u ->
                     StreamStatus(
                         url = u,
                         status = STATUS_ERROR,
-                        error = "Timed out after ${batchTimeoutMs}ms",
+                        error = "Timed out after ${budgetMs}ms",
                     )
                 }
             }

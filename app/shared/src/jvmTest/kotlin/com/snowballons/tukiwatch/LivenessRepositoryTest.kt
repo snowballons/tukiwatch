@@ -340,6 +340,7 @@ class LivenessRepositoryTest {
             dispatcher = dbDispatcher,
             batchSize = 2,
             batchTimeoutMs = 100L,
+            coldBatchTimeoutMs = 100L,
         )
 
         liveness.refresh()
@@ -348,9 +349,50 @@ class LivenessRepositoryTest {
         assertEquals(4, rows.size, "a timed-out batch still yields rows")
         assertTrue(rows.all { it.status == STATUS_ERROR })
         assertTrue(rows.all { it.error.orEmpty().contains("Timed out") }, rows.first().error.orEmpty())
-        assertTrue(liveness.tickDegraded.value)
+                assertTrue(liveness.tickDegraded.value)
         assertFalse(liveness.loading.value)
     }
+
+    @Test
+    fun firstTickGetsTheColdBudgetThenTheWarmOne() = runBlocking {
+        // A cold engine also pays Python start and the streamlink import, which on
+        // slow hardware is longer than a whole warm batch. Waydroid showed every
+        // row timing out on the first refresh after launch, so the first tick gets
+        // a longer budget and later ticks get the warm one.
+        val source = object : LivenessSource {
+            override suspend fun status(url: String): StreamStatus =
+                StreamStatus(url = url, status = STATUS_ONLINE)
+
+            override suspend fun statusBulk(urls: List<String>): List<StreamStatus> {
+                delay(300)
+                return urls.map { StreamStatus(url = it, status = STATUS_ONLINE) }
+            }
+        }
+        val favorites = FavoritesRepository(createFavoritesDriver(), dbDispatcher)
+        favorites.addFavorite("A", "https://twitch.tv/a")
+        val liveness = LivenessRepository(
+            favorites = favorites,
+            source = source,
+            nowMs = { 4000L },
+            dispatcher = dbDispatcher,
+            batchTimeoutMs = 100L,
+            coldBatchTimeoutMs = 1_000L,
+        )
+
+        liveness.refresh()
+        assertEquals(STATUS_ONLINE, liveness.streams.value.single().status)
+        assertFalse(liveness.tickDegraded.value)
+
+        liveness.refresh()
+        assertEquals(STATUS_ERROR, liveness.streams.value.single().status)
+        assertTrue(
+            liveness.streams.value.single().error.orEmpty().contains("Timed out after 100ms"),
+            liveness.streams.value.single().error.orEmpty(),
+        )
+        assertTrue(liveness.tickDegraded.value)
+    }
+
+
 
     @Test
     fun preloadLoadsFromCacheImmediately() = runBlocking {
