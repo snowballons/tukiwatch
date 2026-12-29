@@ -23,7 +23,7 @@
   <a href="https://github.com/snowballons/tukiwatch/releases">
     <img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png" height="80" alt="Get it on GitHub" />
   </a>
-  <a href="obtainium://app/%7B%22id%22%3A%22com.tukiwatch.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsnowballons%2Ftukiwatch%22%2C%22author%22%3A%22snowballons%22%2C%22name%22%3A%22TukiWatch%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EandroidApp-release%5C%5C%5C%5C.apk%24%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D">
+  <a href="obtainium://app/%7B%22id%22%3A%22com.tukiwatch.app%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsnowballons%2Ftukiwatch%22%2C%22author%22%3A%22snowballons%22%2C%22name%22%3A%22TukiWatch%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EandroidApp-arm64-release%5C%5C%5C%5C.apk%24%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D">
     <img src="assets/obtainium.png" height="80" alt="Get it on Obtainium" />
   </a>
 </p>
@@ -153,7 +153,8 @@ git clone https://github.com/snowballons/tukiwatch.git
 cd tukiwatch/app
 
 ./gradlew :androidApp:assembleDebug
-# APK: androidApp/build/outputs/apk/debug/androidApp-debug.apk
+# APKs: androidApp/build/outputs/apk/arm64/debug/androidApp-arm64-debug.apk
+#       androidApp/build/outputs/apk/arm32/debug/androidApp-arm32-debug.apk
 ```
 
 Chaquopy needs Python 3.11. The build defaults to `python3.11`; override the
@@ -210,9 +211,11 @@ The Android version is declared in
 Releases are built manually with
 [`.github/workflows/release-android.yml`](.github/workflows/release-android.yml):
 
-- `./gradlew :androidApp:assembleRelease`
+- `./gradlew :androidApp:assembleRelease` builds one APK per ABI:
+  `androidApp-arm64-release.apk` for 64-bit devices and
+  `androidApp-arm32-release.apk` for 32-bit devices
 - optional production signing via repository secrets
-- APK attached to a GitHub Release when a version is supplied
+- both APKs are attached to a GitHub Release when a version is supplied
 
 Keep the Gradle `versionName`/`versionCode` and the release tag in sync.
 

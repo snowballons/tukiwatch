@@ -78,7 +78,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tukiwatch-debug-apk
-          path: app/androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          # One APK per ABI: arm64 and arm32 flavor directories.
+          path: app/androidApp/build/outputs/apk/*/debug/*.apk
           retention-days: 7
 
   python-engine:

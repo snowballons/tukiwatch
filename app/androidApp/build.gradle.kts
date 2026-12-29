@@ -59,10 +59,23 @@ android {
         // app/gradle.properties for each release.
         versionCode = appVersionCode
         versionName = appVersionName
-        ndk {
-            // Python 3.11 supports 32-bit + 64-bit. arm64 + armeabi-v7a cover
-            // physical devices (no emulators per project decision).
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+    }
+    // One APK per ABI so each device downloads only its own native libraries
+    // and Python assets. Python 3.11 supports 32-bit and 64-bit; arm64 +
+    // armeabi-v7a cover physical devices (no emulators per project decision).
+    // Product flavors are used instead of splits because Chaquopy 17 requires
+    // ndk.abiFilters, and Android Gradle Plugin rejects abiFilters together
+    // with splits.abi. Both flavors share the same applicationId, so a device
+    // upgrades in place from either flavor.
+    flavorDimensions += "abi"
+    productFlavors {
+        create("arm64") {
+            dimension = "abi"
+            ndk { abiFilters += "arm64-v8a" }
+        }
+        create("arm32") {
+            dimension = "abi"
+            ndk { abiFilters += "armeabi-v7a" }
         }
     }
     packaging {
