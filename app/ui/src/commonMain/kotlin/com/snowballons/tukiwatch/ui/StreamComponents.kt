@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,34 +104,42 @@ fun TukiFilterChip(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(50)
+    // The painted pill stays 30 dp, but the touch target is the standard 48 dp:
+    // the outer box owns the click and the inner box draws the pill.
     Box(
         modifier = modifier
-            .height(30.dp)
-            .clip(shape)
-            .background(
-                if (selected) colors.primaryContainer
-                else colors.surfaceVariant.copy(alpha = 0.5f)
-            )
-            .border(
-                width = 1.dp,
-                color = if (selected) Color.Transparent else colors.outline.copy(alpha = 0.4f),
-                shape = shape,
-            )
+            .minimumInteractiveComponentSize()
             .selectable(
                 selected = selected,
                 role = Role.Checkbox,
                 onClick = onClick,
-            )
-            .padding(horizontal = 12.dp),
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
-            maxLines = 1,
-        )
+        Box(
+            modifier = Modifier
+                .height(30.dp)
+                .clip(shape)
+                .background(
+                    if (selected) colors.primaryContainer
+                    else colors.surfaceVariant.copy(alpha = 0.5f)
+                )
+                .border(
+                    width = 1.dp,
+                    color = if (selected) Color.Transparent else colors.outline.copy(alpha = 0.4f),
+                    shape = shape,
+                )
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 
