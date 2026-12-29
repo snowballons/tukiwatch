@@ -59,6 +59,7 @@ fun HomeScreen(
     loading: Boolean,
     degraded: Boolean,
     offline: Boolean = false,
+    hasFavorites: Boolean = false,
     onRefresh: () -> Unit,
     onStreamClick: (LiveStream) -> Unit,
     modifier: Modifier = Modifier,
@@ -285,8 +286,15 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.height(16.dp))
                             Text(
-                                text = if (liveStreams.isEmpty()) "No channels are live right now"
-                                    else "No matching streams found",
+                                // A failed first tick leaves saved channels with no
+                                // live row. Telling the user to add channels then is
+                                // wrong: My List may already hold a dozen.
+                                text = when {
+                                    !liveStreams.isEmpty() -> "No matching streams found"
+                                    !hasFavorites -> "No channels yet"
+                                    degraded -> "Could not check your channels"
+                                    else -> "No channels are live right now"
+                                },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -294,9 +302,14 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = if (liveStreams.isEmpty())
-                                    "Add your favorite channels in the Add tab,\nor pull down to refresh."
-                                else "Try a different search term or platform filter.",
+                                text = when {
+                                    liveStreams.isNotEmpty() ->
+                                        "Try a different search term or platform filter."
+                                    !hasFavorites ->
+                                        "Add your favorite channels in the Add tab,\nor pull down to refresh."
+                                    degraded -> "Check your connection, then try again."
+                                    else -> "Pull down to refresh."
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,

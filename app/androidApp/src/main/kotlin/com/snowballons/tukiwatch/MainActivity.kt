@@ -270,7 +270,10 @@ class MainActivity : ComponentActivity() {
 
             val palette = tukiPaletteFor(prefs.themeId, isSystemInDarkTheme())
 
-            var showSplash by rememberSaveable { mutableStateOf(true) }
+            // The brand animation belongs to a cold process start. A second
+            // Activity in the same process (task restore, share re-entry) opens
+            // straight onto the app.
+            var showSplash by rememberSaveable { mutableStateOf(splashPending.getAndSet(false)) }
             // Honour the system "remove animations" accessibility setting: the
             // splash then renders its settled frame instead of choreographing.
             val reduceMotion = remember { !ValueAnimator.areAnimatorsEnabled() }
@@ -334,6 +337,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** Cleared the first time a splash is set up, so later Activities skip it. */
+private val splashPending = java.util.concurrent.atomic.AtomicBoolean(true)
 
 private fun getTimeGreeting(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -666,6 +672,7 @@ fun AppContent(
                                     loading = loading,
                                     degraded = degraded,
                                     offline = offline,
+                                    hasFavorites = libraryVm.controller.favoriteUrls.isNotEmpty(),
                                     greeting = getTimeGreeting(),
                                     layout = prefs.homeLayout,
                                     onLayoutChange = { layout ->
