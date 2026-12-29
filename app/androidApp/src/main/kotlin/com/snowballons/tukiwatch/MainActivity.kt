@@ -98,6 +98,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.snowballons.tukiwatch.catalog.SiteCatalog
 import com.snowballons.tukiwatch.liveness.autoRefreshLoop
+import com.snowballons.tukiwatch.model.SharedUrl
 import com.snowballons.tukiwatch.net.OFFLINE_MESSAGE
 import com.snowballons.tukiwatch.net.networkErrorDetails
 import com.snowballons.tukiwatch.prefs.Prefs
@@ -367,25 +368,16 @@ private fun getTimeGreeting(): String {
 private fun extractStreamUrl(intent: Intent?): String? {
     if (intent == null) return null
     return when (intent.action) {
-        Intent.ACTION_SEND -> {
-            // Share sheet: extract the first http/https URL from shared text
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
-            // Grab the first token that looks like a URL
-            val urlRegex = Regex("""https?://\S+""")
-            urlRegex.find(text)?.value
-        }
+        // The parsing rules live in :shared so they carry unit tests.
+        Intent.ACTION_SEND ->
+            SharedUrl.fromSharedText(intent.getStringExtra(Intent.EXTRA_TEXT))
         Intent.ACTION_VIEW -> {
             val uri = intent.data ?: return null
-            when (uri.scheme) {
-                "tukiwatch" -> {
-                    // tukiwatch://<encoded-url>
-                    // The URI host+path together form the encoded stream URL.
-                    // Uri.parse decodes percent-encoded characters automatically.
-                    val raw = uri.schemeSpecificPart.trimStart('/')
-                    raw.takeIf { it.startsWith("http") }
-                        ?: "https://$raw"
-                }
-                "http", "https" -> uri.toString()
+            when (uri.scheme?.lowercase()) {
+                // Uri.parse decodes percent-encoded characters already, so the
+                // scheme-specific part is the raw stream URL.
+                "tukiwatch" -> SharedUrl.fromTukiwatchLink(uri.schemeSpecificPart)
+                "http", "https" -> SharedUrl.fromWebLink(uri.toString())
                 else -> null
             }
         }
