@@ -15,8 +15,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import com.snowballons.tukiwatch.model.UrlKey
 import kotlinx.serialization.Serializable
 
 /** StreamContext.tsx AUTO_REFRESH_INTERVAL = 300_000. */
@@ -106,6 +109,8 @@ class LivenessRepository(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val cache: LivenessCache? = null,
     private val batchSize: Int = 5,
+    /** Wall-clock budget for one batch, so one slow URL cannot hold the tick. */
+    private val batchTimeoutMs: Long = 20_000L,
 ) {
     private val _streams = MutableStateFlow<List<LiveStream>>(emptyList())
     val streams: StateFlow<List<LiveStream>> = _streams.asStateFlow()
@@ -120,8 +125,12 @@ class LivenessRepository(
 
     private val inFlight = Mutex()
 
-    /** Set when a refresh arrives while a tick is running; the tick reruns once. */
-    private var rerunRequested = false
+    /**
+     * Set when a refresh arrives while a tick is running; the tick reruns once.
+     * A StateFlow gives the read/write an atomic update, so two callers cannot
+     * drop each other's request.
+     */
+    private val rerunRequested = MutableStateFlow(false)
 
     /** Preloads cached stream list immediately if available. */
     suspend fun preload() {
@@ -146,26 +155,59 @@ class LivenessRepository(
             preload()
         }
         if (!inFlight.tryLock()) {
-            rerunRequested = true
+            rerunRequested.value = true
             return
         }
         try {
             while (true) {
-                rerunRequested = false
+                rerunRequested.value = false
                 _loading.value = true
                 withContext(dispatcher) { tick() }
                 _loading.value = false
-                if (!rerunRequested) break
+                if (!rerunRequested.value) break
             }
         } finally {
             _loading.value = false
             inFlight.unlock()
         }
         // A request can land between the loop's last check and unlocking.
-        if (rerunRequested) {
-            rerunRequested = false
-            refresh()
+        if (rerunRequested.compareAndSet(expect = true, update = false)) refresh()
+    }
+
+    /**
+     * Resolve one favourite after it is added, instead of rechecking the whole
+     * list. The new row goes to the end, matching the database order.
+     */
+    suspend fun refreshUrl(url: String) {
+        val key = UrlKey.normalize(url)
+        if (key.isEmpty()) return
+        val fav = withContext(dispatcher) {
+            favorites.getFavorites().firstOrNull { it.originalUrl == key }
+        } ?: return
+        val status = try {
+            source.status(fav.originalUrl)
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            StreamStatus(
+                url = fav.originalUrl,
+                status = STATUS_ERROR,
+                error = "${t::class.simpleName}: ${t.message}",
+                errorDetails = if (isNetworkError(t)) ErrorDetails(errorClass = NETWORK_ERROR_CLASS) else null,
+            )
         }
+        val row = enrich(fav, status, nowMs())
+        _streams.update { current ->
+            val index = current.indexOfFirst { it.id == row.id }
+            if (index < 0) current + row else current.toMutableList().also { it[index] = row }
+        }
+        cache?.save(_streams.value)
+    }
+
+    /** Drop one removed favourite's row without waiting for the next tick. */
+    suspend fun removeRow(id: Long) {
+        _streams.update { current -> current.filterNot { it.id == id } }
+        cache?.save(_streams.value)
     }
 
     private suspend fun tick() {
@@ -214,24 +256,31 @@ class LivenessRepository(
             _tickDegraded.value = true
             return
         }
-        val rows = ArrayList<LiveStream>(favs.size)
+        // Index-aligned with `favs`, pre-filled from last-known rows so the list
+        // does not shrink while batches resolve. Built once, not rebuilt per batch.
+        val rows = MutableList<LiveStream?>(favs.size) { index -> currentStreams[favs[index].id] }
         var sawNetworkFailure = false
 
         // Bulk batching: resolve in concurrent batches (default 5 streams at a time)
-        for (batch in favs.chunked(batchSize)) {
+        favs.chunked(batchSize).forEachIndexed { batchIndex, batch ->
+            val offset = batchIndex * batchSize
             val urls = batch.map { it.originalUrl }
             val statuses = try {
-                source.statusBulk(urls)
+                withTimeoutOrNull(batchTimeoutMs) { source.statusBulk(urls) }
             } catch (t: CancellationException) {
                 throw t
             } catch (t: Throwable) {
                 // One dead batch must not abort the other batches
                 if (isNetworkError(t)) sawNetworkFailure = true
+                null
+            } ?: run {
+                // Budget spent: report this batch as failed and carry on.
+                sawNetworkFailure = true
                 urls.map { u ->
                     StreamStatus(
                         url = u,
                         status = STATUS_ERROR,
-                        error = "${t::class.simpleName}: ${t.message}",
+                        error = "Timed out after ${batchTimeoutMs}ms",
                     )
                 }
             }
@@ -244,17 +293,15 @@ class LivenessRepository(
                 if (status.errorDetails?.errorClass == NETWORK_ERROR_CLASS) {
                     sawNetworkFailure = true
                 }
-                val enriched = enrich(fav, status, stamp)
-                rows += enriched
-                currentStreams[fav.id] = enriched
+                rows[offset + i] = enrich(fav, status, stamp)
             }
 
             // Progressively emit so UI reflects each batch as soon as it resolves
-            _streams.value = favs.mapNotNull { f -> currentStreams[f.id] }
+            _streams.value = rows.filterNotNull()
         }
-        _streams.value = rows
+        _streams.value = rows.filterNotNull()
         _tickDegraded.value = sawNetworkFailure
-        cache?.save(rows)
+        cache?.save(rows.filterNotNull())
     }
 
     private fun enrich(fav: Favorite, status: StreamStatus, stamp: Long) = LiveStream(

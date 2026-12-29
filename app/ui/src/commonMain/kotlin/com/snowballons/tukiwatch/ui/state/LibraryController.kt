@@ -128,14 +128,17 @@ class LibraryController(
             busy = true
             try {
                 if (wasFavorite) {
-                    favorites.idForUrl(url)?.let { favorites.removeFavorite(it) }
+                    favorites.idForUrl(url)?.let {
+                        favorites.removeFavorite(it)
+                        liveness.removeRow(it)
+                    }
                     message = "Removed from My List."
                 } else {
                     val name = displayName?.takeIf { it.isNotBlank() } ?: deriveName(url)
                     val added = favorites.addFavorite(name, url)
+                    if (added) liveness.refreshUrl(url)
                     message = if (added) "Saved to My List." else "Already in My List."
                 }
-                liveness.refresh()
             } catch (t: Throwable) {
                 isFavorite = previousIsFavorite
                 favoriteUrls = previousUrls
@@ -162,8 +165,8 @@ class LibraryController(
             try {
                 val name = displayName.takeIf { it.isNotBlank() } ?: deriveName(trimmedUrl)
                 val added = favorites.addFavorite(name, trimmedUrl)
+                if (added) liveness.refreshUrl(trimmedUrl)
                 message = if (added) "Saved '$name' to My List." else "'$name' is already in My List."
-                liveness.refresh()
             } catch (t: Throwable) {
                 favoriteUrls = previousUrls
                 if (key == normalizeUrl(currentUrl)) isFavorite = previousIsFavorite
@@ -188,9 +191,9 @@ class LibraryController(
             busy = true
             try {
                 favorites.removeFavorite(id)
+                liveness.removeRow(id)
                 if (currentUrl.isNotEmpty()) isFavorite = favorites.isFavorite(currentUrl)
                 message = "Removed from My List."
-                liveness.refresh()
             } catch (t: Throwable) {
                 favoriteUrls = previousUrls
                 isFavorite = previousIsFavorite

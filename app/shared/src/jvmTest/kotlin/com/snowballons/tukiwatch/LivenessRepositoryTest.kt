@@ -13,6 +13,7 @@ import com.snowballons.tukiwatch.liveness.STATUS_ONLINE
 import com.snowballons.tukiwatch.net.NETWORK_ERROR_CLASS
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -284,6 +285,71 @@ class LivenessRepositoryTest {
             "the rerun must include the favorite added during the first tick",
         )
         assertEquals(3, calls, "one rerun only: A then A+B")
+    }
+
+    @Test
+    fun addedFavoriteChecksOnlyThatUrl() = runBlocking {
+        val checked = mutableListOf<String>()
+        val source = LivenessSource { url ->
+            checked.add(url)
+            StreamStatus(url = url, status = STATUS_ONLINE)
+        }
+        val (liveness, favorites) = repoWith(source) { f ->
+            f.addFavorite("A", "https://twitch.tv/a")
+        }
+        liveness.refresh()
+        assertEquals(listOf("https://twitch.tv/a"), checked)
+
+        favorites.addFavorite("B", "https://twitch.tv/b")
+        liveness.refreshUrl("https://www.twitch.tv/b/")
+
+        // One check for the new row, not a full tick over both favourites.
+        assertEquals(listOf("https://twitch.tv/a", "https://twitch.tv/b"), checked)
+        assertEquals(listOf("A", "B"), liveness.streams.value.map { it.streamerName })
+    }
+
+    @Test
+    fun removeRowDropsTheRowWithoutATick() = runBlocking {
+        val (liveness, favorites) = repoWith(online) { f ->
+            f.addFavorite("A", "https://twitch.tv/a")
+            f.addFavorite("B", "https://twitch.tv/b")
+        }
+        liveness.refresh()
+        val id = favorites.getFavorites().single { it.streamerName == "B" }.id
+
+        favorites.removeFavorite(id)
+        liveness.removeRow(id)
+
+        assertEquals(listOf("A"), liveness.streams.value.map { it.streamerName })
+    }
+
+    @Test
+    fun slowBatchTimesOutAndTheTickContinues() = runBlocking {
+        val slow = object : LivenessSource {
+            override suspend fun status(url: String): StreamStatus {
+                delay(500)
+                return StreamStatus(url = url, status = STATUS_ONLINE)
+            }
+        }
+        val favorites = FavoritesRepository(createFavoritesDriver(), dbDispatcher)
+        (1..4).forEach { favorites.addFavorite("Fav$it", "https://twitch.tv/fav$it") }
+        val liveness = LivenessRepository(
+            favorites = favorites,
+            source = slow,
+            nowMs = { 3000L },
+            dispatcher = dbDispatcher,
+            batchSize = 2,
+            batchTimeoutMs = 100L,
+        )
+
+        liveness.refresh()
+
+        val rows = liveness.streams.value
+        assertEquals(4, rows.size, "a timed-out batch still yields rows")
+        assertTrue(rows.all { it.status == STATUS_ERROR })
+        assertTrue(rows.all { it.error.orEmpty().contains("Timed out") }, rows.first().error.orEmpty())
+        assertTrue(liveness.tickDegraded.value)
+        assertFalse(liveness.loading.value)
     }
 
     @Test
