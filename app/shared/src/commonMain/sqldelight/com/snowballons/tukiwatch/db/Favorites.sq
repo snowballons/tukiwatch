@@ -21,10 +21,17 @@ SELECT id
 FROM favorites
 WHERE original_url = ?;
 
--- Mirrors db.ts addFavorite() INSERT.
+-- One statement per add: OR IGNORE lets the UNIQUE index act as the guard,
+-- so two fast taps cannot insert twice (db.ts used SELECT-then-INSERT).
 insert:
-INSERT INTO favorites (streamer_name, original_url)
+INSERT OR IGNORE INTO favorites (streamer_name, original_url)
 VALUES (?, ?);
+
+-- Rewrites a row to the canonical URL form (one-time normalisation pass).
+updateUrl:
+UPDATE favorites
+SET original_url = ?
+WHERE id = ?;
 
 -- Mirrors db.ts removeFavorite(): delete by primary key, not by URL.
 deleteById:

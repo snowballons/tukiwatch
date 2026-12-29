@@ -24,8 +24,9 @@ class FavoritesPersistenceTest {
         assertTrue(r.addFavorite("LofiGirl", "https://www.twitch.tv/lofigirl"))
         assertTrue(r.addFavorite("xqc", "https://kick.com/xqc"))
         val all = r.getFavorites()
+        // Stored form is canonical: no `www.`, no trailing slash.
         assertEquals(
-            listOf("https://www.twitch.tv/lofigirl", "https://kick.com/xqc"),
+            listOf("https://twitch.tv/lofigirl", "https://kick.com/xqc"),
             all.map { it.originalUrl },
         )
         // AUTOINCREMENT starts at 1: StreamContext joined status rows onto these ids.
@@ -49,7 +50,7 @@ class FavoritesPersistenceTest {
             val secondDriver = createFavoritesDriver(file)
             val second = FavoritesRepository(secondDriver)
             assertEquals(
-                listOf("https://www.twitch.tv/lofigirl"),
+                listOf("https://twitch.tv/lofigirl"),
                 second.getFavorites().map { it.originalUrl },
             )
             secondDriver.close()
@@ -68,11 +69,41 @@ class FavoritesPersistenceTest {
 
     @Test
     fun uniqueIndexRejectsDuplicatesEvenWhenTheGuardIsBypassed() {
-        // The pre-check in addFavorite() is convenience; the DB must also enforce
-        // it, or a racing writer / imported row can create a duplicate.
+        // The INSERT OR IGNORE relies on the UNIQUE index to decide membership,
+        // so two racing writers cannot create a duplicate.
         val queries = TukiWatchDatabase(createFavoritesDriver()).favoritesQueries
-        queries.insert("A", "https://twitch.tv/a")
-        assertFailsWith<Exception> { queries.insert("B", "https://twitch.tv/a") }
+        assertTrue(queries.insert("A", "https://twitch.tv/a").value > 0L)
+        assertEquals(0L, queries.insert("B", "https://twitch.tv/a").value)
+        assertEquals(listOf(1L), queries.selectAll().executeAsList().map { it.id })
+    }
+
+    @Test
+    fun differentSpellingsOfOneChannelAreOneFavorite() = runBlocking {
+        val r = repo()
+        assertTrue(r.addFavorite("A", "https://www.twitch.tv/lofigirl/"))
+        assertFalse(r.addFavorite("B", "http://twitch.tv/lofigirl?utm_source=share"))
+        assertEquals("https://twitch.tv/lofigirl", r.getFavorites().single().originalUrl)
+        assertTrue(r.isFavorite("https://www.twitch.tv/lofigirl"))
+        assertEquals(1L, r.idForUrl("https://TWITCH.tv/lofigirl/"))
+    }
+
+    @Test
+    fun existingRowsAreNormalisedOnFirstAccess() = runBlocking {
+        // Rows written before canonicalisation must fold into the new key form,
+        // and spellings that now collide keep the oldest row.
+        val driver = createFavoritesDriver()
+        val queries = TukiWatchDatabase(driver).favoritesQueries
+        queries.insert("Old", "https://www.twitch.tv/lofigirl/")
+        queries.insert("Dup", "http://twitch.tv/lofigirl")
+        queries.insert("Kick", "https://kick.com/xqc")
+
+        val r = FavoritesRepository(driver)
+        val urls = r.getFavorites().map { it.originalUrl }
+        assertEquals(
+            listOf("https://twitch.tv/lofigirl", "https://kick.com/xqc"),
+            urls,
+        )
+        assertEquals("Old", r.getFavorites().first().streamerName)
     }
 
     @Test
@@ -105,6 +136,20 @@ class FavoritesPersistenceTest {
         assertEquals(1, outcome.imported)
         assertEquals(1, outcome.skipped)
         assertEquals(2, r.getFavorites().size)
+    }
+
+    @Test
+    fun importFoldsDuplicateSpellingsIntoOneRow() = runBlocking {
+        val r = repo()
+        val outcome = r.importAll(
+            listOf(
+                ExportedFavorite("A", "https://www.twitch.tv/lofigirl/"),
+                ExportedFavorite("B", "http://twitch.tv/lofigirl"),
+            ),
+        )
+        assertEquals(1, outcome.imported)
+        assertEquals(1, outcome.skipped)
+        assertEquals(1, r.getFavorites().size)
     }
 
     @Test

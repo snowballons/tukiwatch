@@ -7,6 +7,7 @@ import com.snowballons.tukiwatch.db.FavoritesBackup
 import com.snowballons.tukiwatch.db.FavoritesRepository
 import com.snowballons.tukiwatch.liveness.LiveStream
 import com.snowballons.tukiwatch.liveness.LivenessRepository
+import com.snowballons.tukiwatch.model.UrlKey
 import com.snowballons.tukiwatch.ui.StreamUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -237,5 +238,6 @@ class LibraryController(
     fun deriveName(url: String): String =
         StreamUtils.deriveStreamerName(url)
 
-    private fun normalizeUrl(url: String): String = url.trim().trimEnd('/')
+    /** Canonical membership key; the repository stores the same form. */
+    private fun normalizeUrl(url: String): String = UrlKey.normalize(url)
 }

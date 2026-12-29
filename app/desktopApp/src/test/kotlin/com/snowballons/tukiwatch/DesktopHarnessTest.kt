@@ -76,7 +76,8 @@ class DesktopHarnessTest {
             assertTrue(harness.isFavorite!!)
             val saved = favorites.getFavorites().single()
             assertEquals("Fixture author", saved.streamerName)
-            assertEquals("https://www.twitch.tv/fixture", saved.originalUrl)
+            // Stored form is canonical (no `www.`).
+            assertEquals("https://twitch.tv/fixture", saved.originalUrl)
 
             harness.toggleFavoriteOnce()
             assertFalse(harness.isFavorite!!)
