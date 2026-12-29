@@ -272,7 +272,6 @@ class MainActivity : ComponentActivity() {
                     if (showSplash) {
                         CustomSplashScreen(
                             onFinish = { showSplash = false },
-                            durationMs = 3000L,
                             reduceMotion = reduceMotion,
                             modifier = Modifier.fillMaxSize(),
                         )
