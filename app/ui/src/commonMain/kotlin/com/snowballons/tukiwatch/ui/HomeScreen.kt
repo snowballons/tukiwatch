@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,9 +69,10 @@ fun HomeScreen(
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val haptic = rememberHaptics()
-    var searchQuery by remember { mutableStateOf("") }
-    var searchOpen by remember { mutableStateOf(false) }
-    var selectedPlatform by remember { mutableStateOf("all") }
+    // Saveable so a search or platform filter survives a tab switch.
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var selectedPlatform by rememberSaveable { mutableStateOf("all") }
 
     val liveStreams = remember(streams) {
         streams.filter { it.status == STATUS_ONLINE }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,10 +68,12 @@ fun DiscoverScreen(
     onAddConstant: (SupportedSite, ConstantStream) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var query by remember { mutableStateOf("") }
-    var searchOpen by remember { mutableStateOf(false) }
-    var filter by remember { mutableStateOf(SiteFilter.ALL) }
-    var selectedSiteId by remember { mutableStateOf<String?>(null) }
+    // Saveable so the query, filter, open sheet and scroll survive a tab switch.
+    var query by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var filterName by rememberSaveable { mutableStateOf(SiteFilter.ALL.name) }
+    val filter = SiteFilter.entries.firstOrNull { it.name == filterName } ?: SiteFilter.ALL
+    var selectedSiteId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val trimmedQuery = query.trim()
     val isDefaultView = trimmedQuery.isEmpty() && filter == SiteFilter.ALL
@@ -136,7 +139,7 @@ fun DiscoverScreen(
                     TukiFilterChip(
                         label = "${option.label} $count",
                         selected = filter == option,
-                        onClick = { filter = option },
+                        onClick = { filterName = option.name },
                     )
                 }
             }
@@ -217,7 +220,7 @@ fun DiscoverScreen(
                         DiscoverEmptyState(
                             onClear = {
                                 query = ""
-                                filter = SiteFilter.ALL
+                                filterName = SiteFilter.ALL.name
                             },
                         )
                     }

@@ -72,6 +72,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -444,6 +445,7 @@ fun AppContent(
     }
 
     var activeTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    val tabStateHolder = rememberSaveableStateHolder()
     var activeOverlay by rememberSaveable { mutableStateOf<OverlayScreen?>(null) }
     // "Collapsed" is a separate state from "closed": the player keeps running
     // as a mini card while the tabs underneath stay usable.
@@ -654,6 +656,9 @@ fun AppContent(
                         )
                     }
                     null -> {
+                        // Each tab keeps its saved screen state (queries, filters,
+                        // Add form, Discover scroll) while another tab is shown.
+                        tabStateHolder.SaveableStateProvider(activeTab) {
                         when (activeTab) {
                             MainTab.HOME -> {
                                 HomeScreen(
@@ -803,6 +808,7 @@ fun AppContent(
                                     appVersionCode = BuildConfig.VERSION_CODE,
                                 )
                             }
+                        }
                         }
                     }
                 }

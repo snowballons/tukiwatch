@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,10 +117,18 @@ fun AddScreen(
     modifier: Modifier = Modifier,
 ) {
     val startingPreset = presetForSite(initialSite)
-    var selectedPreset by remember { mutableStateOf(startingPreset ?: FULL_PRESET_PLATFORMS.first()) }
-    var urlOnlySite by remember { mutableStateOf(initialSite?.takeIf { startingPreset == null }) }
-    var inputIdentifier by remember { mutableStateOf("") }
-    var showPlatformPickerModal by remember { mutableStateOf(false) }
+    // Saveable so the form and its preview survive a tab switch, and process
+    // death. Only keys and strings are saved; the objects are derived again.
+    var selectedPresetKey by rememberSaveable {
+        mutableStateOf((startingPreset ?: FULL_PRESET_PLATFORMS.first()).key)
+    }
+    var urlOnlySiteId by rememberSaveable {
+        mutableStateOf(initialSite?.takeIf { startingPreset == null }?.id)
+    }
+    var inputIdentifier by rememberSaveable { mutableStateOf("") }
+    var showPlatformPickerModal by rememberSaveable { mutableStateOf(false) }
+    val selectedPreset = FULL_PRESET_PLATFORMS.firstOrNull { it.key == selectedPresetKey }
+        ?: FULL_PRESET_PLATFORMS.first()
 
     // Apply a site selected in Discover once. The host clears the pending id
     // through onInitialSiteConsumed so later tab switches do not reapply it.
@@ -127,16 +136,16 @@ fun AddScreen(
         val site = initialSite ?: return@LaunchedEffect
         val preset = presetForSite(site)
         if (preset != null) {
-            selectedPreset = preset
-            urlOnlySite = null
+            selectedPresetKey = preset.key
+            urlOnlySiteId = null
         } else {
-            urlOnlySite = site
+            urlOnlySiteId = site.id
         }
         inputIdentifier = initialUrl.orEmpty()
         onInitialSiteConsumed()
     }
 
-    val urlSite = urlOnlySite
+    val urlSite = urlOnlySiteId?.let { SiteCatalog.find(it) }
     val addUrlState = remember(selectedPreset, urlSite, inputIdentifier) {
         resolveAddUrlState(selectedPreset, urlSite, inputIdentifier)
     }
@@ -475,8 +484,8 @@ fun AddScreen(
         PlatformPickerModal(
             currentPreset = if (urlSite == null) selectedPreset else null,
             onSelect = { preset ->
-                selectedPreset = preset
-                urlOnlySite = null
+                selectedPresetKey = preset.key
+                urlOnlySiteId = null
                 showPlatformPickerModal = false
             },
             onOpenDiscover = {
@@ -496,7 +505,7 @@ fun PlatformPickerModal(
     onOpenDiscover: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val filteredPlatforms = remember(searchQuery) {
         if (searchQuery.isBlank()) FULL_PRESET_PLATFORMS
