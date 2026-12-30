@@ -25,6 +25,11 @@ kotlin {
         compilerOptions {
             jvmTarget = JvmTarget.JVM_11
         }
+
+        // Compose resources are packaged as Android assets; the KMP Android
+        // library plugin only provides the assets source set when Android
+        // resources are enabled.
+        androidResources.enable = true
     }
 
     sourceSets {
@@ -34,6 +39,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.okhttp)
@@ -42,4 +48,10 @@ kotlin {
             implementation(libs.kotlin.test)
         }
     }
+}
+
+compose.resources {
+    publicResClass = true
+    packageOfResClass = "com.snowballons.tukiwatch.ui.res"
+    generateResClass = always
 }

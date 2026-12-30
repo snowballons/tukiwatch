@@ -1,0 +1,26 @@
+<resources>
+    <!-- Home -->
+    <string name="home_live_now">Live Now</string>
+    <plurals name="live_channels_count">
+        <item quantity="one">%1$d channel live</item>
+        <item quantity="other">%1$d channels live</item>
+    </plurals>
+    <string name="home_close_search">Close search</string>
+    <string name="home_search_streams">Search live streams</string>
+    <string name="home_change_layout">Change listing layout</string>
+    <string name="home_refresh_streams">Refresh live streams</string>
+    <string name="home_offline_banner">No internet connection — showing last known stream status.</string>
+    <string name="home_degraded_banner">Could not refresh all streams — showing last known status.</string>
+    <string name="retry">Retry</string>
+    <string name="home_search_placeholder">Search live streams…</string>
+    <string name="platform_all">All</string>
+    <string name="home_empty_search_title">No matching streams found</string>
+    <string name="home_empty_no_channels_title">No channels yet</string>
+    <string name="home_empty_degraded_title">Could not check your channels</string>
+    <string name="home_empty_offline_title">No channels are live right now</string>
+    <string name="home_empty_search_body">Try a different search term or platform filter.</string>
+    <string name="home_empty_no_channels_body">Add your favorite channels in the Add tab,\nor pull down to refresh.</string>
+    <string name="home_empty_degraded_body">Check your connection, then try again.</string>
+    <string name="home_empty_body">Pull down to refresh.</string>
+    <string name="home_check_again">Check Again</string>
+</resources>

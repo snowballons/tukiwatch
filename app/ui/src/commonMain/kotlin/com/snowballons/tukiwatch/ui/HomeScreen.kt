@@ -1,5 +1,28 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.Res
+import com.snowballons.tukiwatch.ui.res.home_change_layout
+import com.snowballons.tukiwatch.ui.res.home_check_again
+import com.snowballons.tukiwatch.ui.res.home_close_search
+import com.snowballons.tukiwatch.ui.res.home_degraded_banner
+import com.snowballons.tukiwatch.ui.res.home_empty_body
+import com.snowballons.tukiwatch.ui.res.home_empty_degraded_body
+import com.snowballons.tukiwatch.ui.res.home_empty_degraded_title
+import com.snowballons.tukiwatch.ui.res.home_empty_no_channels_body
+import com.snowballons.tukiwatch.ui.res.home_empty_no_channels_title
+import com.snowballons.tukiwatch.ui.res.home_empty_offline_title
+import com.snowballons.tukiwatch.ui.res.home_empty_search_body
+import com.snowballons.tukiwatch.ui.res.home_empty_search_title
+import com.snowballons.tukiwatch.ui.res.home_live_now
+import com.snowballons.tukiwatch.ui.res.home_offline_banner
+import com.snowballons.tukiwatch.ui.res.home_refresh_streams
+import com.snowballons.tukiwatch.ui.res.home_search_placeholder
+import com.snowballons.tukiwatch.ui.res.home_search_streams
+import com.snowballons.tukiwatch.ui.res.live_channels_count
+import com.snowballons.tukiwatch.ui.res.platform_all
+import com.snowballons.tukiwatch.ui.res.retry
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,13 +142,17 @@ fun HomeScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Live Now",
+                    text = stringResource(Res.string.home_live_now),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${StreamUtils.countLabel(liveStreams.size, "channel")} live",
+                    text = pluralStringResource(
+                        Res.plurals.live_channels_count,
+                        liveStreams.size,
+                        liveStreams.size,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -139,7 +166,9 @@ fun HomeScreen(
             ) {
                 Icon(
                     imageVector = TukiIcons.Search,
-                    contentDescription = if (searchOpen) "Close search" else "Search live streams",
+                    contentDescription = stringResource(
+                        if (searchOpen) Res.string.home_close_search else Res.string.home_search_streams,
+                    ),
                     tint = if (searchOpen) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -153,7 +182,7 @@ fun HomeScreen(
             ) {
                 Icon(
                     imageVector = homeLayoutIcon(resolvedLayout),
-                    contentDescription = "Change listing layout",
+                    contentDescription = stringResource(Res.string.home_change_layout),
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -177,7 +206,7 @@ fun HomeScreen(
                 } else {
                     Icon(
                         imageVector = TukiIcons.Refresh,
-                        contentDescription = "Refresh live streams",
+                        contentDescription = stringResource(Res.string.home_refresh_streams),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -201,18 +230,17 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (offline) {
-                            "No internet connection — showing last known stream status."
-                        } else {
-                            "Could not refresh all streams — showing last known status."
-                        },
+                        text = stringResource(
+                            if (offline) Res.string.home_offline_banner
+                            else Res.string.home_degraded_banner,
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onRefresh, enabled = !loading) {
                         Text(
-                            text = "Retry",
+                            text = stringResource(Res.string.retry),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error,
@@ -226,7 +254,7 @@ fun HomeScreen(
             TukiSearchRow(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Search live streams…",
+                placeholder = stringResource(Res.string.home_search_placeholder),
                 onClose = {
                     searchQuery = ""
                     searchOpen = false
@@ -244,7 +272,7 @@ fun HomeScreen(
             ) {
                 platforms.forEach { platform ->
                     TukiFilterChip(
-                        label = if (platform == "all") "All"
+                        label = if (platform == "all") stringResource(Res.string.platform_all)
                         else platform.replaceFirstChar { it.uppercase() },
                         selected = selectedPlatform == platform,
                         onClick = { selectedPlatform = platform },
@@ -289,12 +317,14 @@ fun HomeScreen(
                                 // A failed first tick leaves saved channels with no
                                 // live row. Telling the user to add channels then is
                                 // wrong: My List may already hold a dozen.
-                                text = when {
-                                    !liveStreams.isEmpty() -> "No matching streams found"
-                                    !hasFavorites -> "No channels yet"
-                                    degraded -> "Could not check your channels"
-                                    else -> "No channels are live right now"
-                                },
+                                text = stringResource(
+                                    when {
+                                        !liveStreams.isEmpty() -> Res.string.home_empty_search_title
+                                        !hasFavorites -> Res.string.home_empty_no_channels_title
+                                        degraded -> Res.string.home_empty_degraded_title
+                                        else -> Res.string.home_empty_offline_title
+                                    }
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -302,14 +332,14 @@ fun HomeScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = when {
-                                    liveStreams.isNotEmpty() ->
-                                        "Try a different search term or platform filter."
-                                    !hasFavorites ->
-                                        "Add your favorite channels in the Add tab,\nor pull down to refresh."
-                                    degraded -> "Check your connection, then try again."
-                                    else -> "Pull down to refresh."
-                                },
+                                text = stringResource(
+                                    when {
+                                        liveStreams.isNotEmpty() -> Res.string.home_empty_search_body
+                                        !hasFavorites -> Res.string.home_empty_no_channels_body
+                                        degraded -> Res.string.home_empty_degraded_body
+                                        else -> Res.string.home_empty_body
+                                    }
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -317,7 +347,7 @@ fun HomeScreen(
                             if (liveStreams.isEmpty()) {
                                 Spacer(Modifier.height(20.dp))
                                 Button(onClick = onRefresh, enabled = !loading) {
-                                    Text("Check Again")
+                                    Text(stringResource(Res.string.home_check_again))
                                 }
                             }
                         }
