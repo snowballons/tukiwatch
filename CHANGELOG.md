@@ -132,6 +132,69 @@ FastAPI backend; their paths are historical.
   keystore; debug installs require uninstalling the Expo app first.
 
 
+## [1.2.7] - 2026-12-30
+
+### Added
+
+- **Separate APK for each ABI.** Releases now publish
+  `androidApp-arm64-release.apk` for 64-bit devices and
+  `androidApp-arm32-release.apk` for 32-bit devices, so each download carries
+  only the native libraries and Python engine it needs.
+- **More automated checks.** CI now runs Android lint, a release build and the
+  Android host test task. `LibraryController` gained 9 JVM tests against a real
+  in-memory SQLite database, and the connectivity offline rule and playback
+  action routing moved to `:shared` with tests.
+
+### Changed
+
+- **Shorter splash, less frame work.** The brand intro now lasts 1.8 seconds
+  instead of 3. Its motion is drawn in the draw and graphics layers, so each
+  frame redraws the moving parts instead of recomposing the screen. A second
+  Activity in the same process opens straight onto the app.
+- **Python starts off the main thread.** Chaquopy now starts on a background
+  thread and bridge calls wait for it, so the first frame does not wait for
+  Python. On Waydroid the first frame moved from 4.5–6.0 s to 2.5–3.2 s over
+  two runs.
+- **My List updates one row at a time.** Adding or removing a favourite updates
+  that row and checks only that URL instead of rechecking every favourite.
+  Each liveness batch has a wall-clock limit, and the first batch after launch
+  gets a longer budget so Python start does not time out every row.
+- **Tab screens keep their state.** Search text, platform filters, Add form
+  fields and the Discover list position survive tab switches.
+- **Plain error messages.** Player and preview errors show a short message and
+  a Retry action; raw engine fields sit behind Details.
+- **Bigger touch targets.** Filter chips and Discover's Add button keep their
+  small look but now have a 48 dp touch area.
+- **Text moved to string resources.** All screen text in `:ui` and the Android
+  host now lives in string resources (strings and plurals), ready for
+  translation. Add Stream helper hints are structured values that the screen
+  turns into text.
+- **Smaller source files.** The player, app shell, Settings and Discover are
+  split into smaller files, and `SettingsScreen` takes one actions object
+  instead of 25 callbacks.
+
+### Fixed
+
+- **Same channel, one entry.** URLs are normalized before storage (scheme,
+  `www.`, trailing slash, default port, tracking parameters), so two spellings
+  of a channel cannot become two favourites. Existing rows are folded on first
+  access. Adds use `INSERT OR IGNORE`, and backup imports run in one transaction.
+- **Expired stream links recover once.** If the player reports an HTTP 401/403
+  for a cached stream URL, the app clears that cache entry and resolves again
+  once within a 30-second window.
+- **Helix token encrypted on disk.** The Twitch/Helix access token is stored
+  with AES-256-GCM using a key in the Android Keystore. A token saved in
+  plaintext by an older build is still read, and a missing key reads as no
+  token instead of crashing.
+- **Cancelled work is not hidden.** Cancelled coroutines now rethrow
+  `CancellationException` instead of treating it as an error.
+- **Home empty state names the cause.** Home says when saved channels could not
+  be checked or the device is offline, instead of telling the user to add
+  channels.
+- **Intent URLs are parsed in shared code with tests.** Share-sheet,
+  `tukiwatch://` and web-link parsing moved to `:shared`; a bare `tukiwatch://`
+  payload no longer accepts malformed values like `httpfoo`.
+
 ## [1.2.6] - 2026-12-23
 
 ### Added
@@ -601,7 +664,8 @@ longer exist in the current Kotlin-only repository.
 - Initial public release of the TukiWatch mobile app and FastAPI backend.
   Track favorite streams, check live status, and watch in-app.
 
-[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.6...HEAD
+[Unreleased]: https://github.com/snowballons/tukiwatch/compare/v1.2.7...HEAD
+[1.2.7]: https://github.com/snowballons/tukiwatch/compare/v1.2.6...v1.2.7
 [1.2.6]: https://github.com/snowballons/tukiwatch/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/snowballons/tukiwatch/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/snowballons/tukiwatch/compare/v1.2.3...v1.2.4

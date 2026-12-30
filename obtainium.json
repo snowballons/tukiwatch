@@ -4,6 +4,6 @@
   "author": "snowballons",
   "name": "TukiWatch",
   "preferredApkIndex": 0,
-  "additionalSettings": "{\"apkFilterRegEx\":\"^androidApp-release\\\\.apk$\"}",
+  "additionalSettings": "{\"apkFilterRegEx\":\"^androidApp-arm64-release\\\\.apk$\"}",
   "overrideSource": null
 }

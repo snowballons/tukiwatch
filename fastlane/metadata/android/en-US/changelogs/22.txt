@@ -1,0 +1,5 @@
+Release downloads now come as separate APKs for 64-bit (arm64) and 32-bit (arm32) devices
+The splash is shorter and moves without recomposing; Python starts in the background
+My List updates only the changed channel, and tab state is kept when you switch tabs
+Favourite links are normalized, expired stream links resolve again, and the Helix token is encrypted on disk
+Player errors show a plain message, filter chips have 48 dp touch targets, and screen text is in string resources
