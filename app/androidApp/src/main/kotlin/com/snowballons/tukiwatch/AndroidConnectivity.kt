@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import com.snowballons.tukiwatch.liveness.DeviceConnectivity
+import com.snowballons.tukiwatch.net.isOfflineFromNetworkCapabilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -32,8 +33,10 @@ fun deviceOfflineFlow(context: Context): Flow<Boolean> = callbackFlow {
         val caps = network?.let { cm.getNetworkCapabilities(it) }
             ?: cm.getNetworkCapabilities(cm.activeNetwork)
             ?: return true
-        return !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
-            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        return isOfflineFromNetworkCapabilities(
+            hasInternet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+            hasValidated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+        )
     }
 
     trySend(probe(null))
@@ -48,8 +51,10 @@ fun deviceOfflineFlow(context: Context): Flow<Boolean> = callbackFlow {
 
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
             trySend(
-                !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
-                    !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                isOfflineFromNetworkCapabilities(
+                    hasInternet = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+                    hasValidated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                ),
             )
         }
     }

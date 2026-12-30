@@ -12,6 +12,8 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.snowballons.tukiwatch.playback.PlaybackActions
+import com.snowballons.tukiwatch.playback.PlaybackCommand
 
 /**
  * Foreground service providing persistent background playback for live streams.
@@ -27,11 +29,11 @@ class PlaybackService : Service() {
         const val CHANNEL_ID = "tukiwatch_playback_channel"
         const val NOTIFICATION_ID = 1001
 
-        const val ACTION_START = "com.snowballons.tukiwatch.action.START_PLAYBACK"
-        const val ACTION_PAUSE = "com.snowballons.tukiwatch.action.PAUSE_PLAYBACK"
-        const val ACTION_PLAY = "com.snowballons.tukiwatch.action.PLAY_PLAYBACK"
-        const val ACTION_STOP = "com.snowballons.tukiwatch.action.STOP_PLAYBACK"
-        const val ACTION_SUSPEND = "com.snowballons.tukiwatch.action.SUSPEND_PLAYBACK"
+        const val ACTION_START = PlaybackActions.START
+        const val ACTION_PAUSE = PlaybackActions.PAUSE
+        const val ACTION_PLAY = PlaybackActions.PLAY
+        const val ACTION_STOP = PlaybackActions.STOP
+        const val ACTION_SUSPEND = PlaybackActions.SUSPEND
 
         const val EXTRA_STREAMER_NAME = "extra_streamer_name"
         const val EXTRA_STREAM_TITLE = "extra_stream_title"
@@ -82,8 +84,8 @@ class PlaybackService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = application as? TukiWatchApp
-        when (intent?.action) {
-            ACTION_START -> {
+        when (PlaybackActions.commandFor(intent?.action)) {
+            PlaybackCommand.START -> {
                 val streamerName = intent.getStringExtra(EXTRA_STREAMER_NAME)
                     ?: app?.activeStreamerName
                     ?: "Live Stream"
@@ -107,30 +109,31 @@ class PlaybackService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
             }
-            ACTION_PAUSE -> {
+            PlaybackCommand.PAUSE -> {
                 app?.activePlayer?.let { player ->
                     player.playWhenReady = false
                 }
                 updateNotification(isPlaying = false)
             }
-            ACTION_PLAY -> {
+            PlaybackCommand.PLAY -> {
                 app?.activePlayer?.let { player ->
                     player.playWhenReady = true
                 }
                 updateNotification(isPlaying = true)
             }
-            ACTION_STOP -> {
+            PlaybackCommand.STOP -> {
                 app?.activePlayer?.let { player ->
                     player.stop()
                 }
                 stopForegroundService()
             }
-            ACTION_SUSPEND -> {
+            PlaybackCommand.SUSPEND -> {
                 app?.activePlayer?.let { player ->
                     player.playWhenReady = false
                 }
                 stopForegroundService()
             }
+            null -> Unit
         }
         return START_NOT_STICKY
     }
