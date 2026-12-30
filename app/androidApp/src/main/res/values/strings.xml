@@ -1,3 +1,68 @@
 <resources>
     <string name="app_name">TukiWatch</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_home">Home</string>
+    <string name="tab_my_list">My List</string>
+    <string name="tab_add">Add</string>
+    <string name="tab_discover">Discover</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Home greeting -->
+    <string name="greeting_morning">Good Morning</string>
+    <string name="greeting_afternoon">Good Afternoon</string>
+    <string name="greeting_evening">Good Evening</string>
+
+    <!-- Shared -->
+    <string name="retry">Retry</string>
+    <plurals name="viewers_count">
+        <item quantity="one">%1$d viewer</item>
+        <item quantity="other">%1$d viewers</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="player_live">LIVE</string>
+    <string name="player_loading">Loading stream…</string>
+    <string name="player_live_stream">Live Stream</string>
+    <string name="player_stop_playback">Stop playback</string>
+    <string name="player_expand">Expand player</string>
+    <string name="player_minimize">Minimize player</string>
+    <string name="player_enter_fullscreen">Enter fullscreen</string>
+    <string name="player_exit_fullscreen">Exit fullscreen</string>
+    <string name="player_favorite">Favorite</string>
+    <string name="player_favorited">Favorited</string>
+    <string name="player_show_info">Show stream info</string>
+    <string name="player_hide_info">Hide stream info</string>
+    <string name="player_close_info">Close stream info</string>
+    <string name="player_info">Info</string>
+    <string name="player_stream_quality">Stream Quality</string>
+    <string name="player_change_quality">Change (%1$d) ▾</string>
+    <string name="player_auto">Auto</string>
+    <string name="player_save">Save</string>
+    <string name="player_save_add">+ Save</string>
+    <string name="player_app">App</string>
+    <string name="player_open_in_app">Open in %1$s ↗</string>
+    <string name="player_join_title">Join the live stream?</string>
+    <string name="player_join_body">You\'ve been watching %1$s for a while. Open the official app to join chat and take part while the stream is live.</string>
+    <string name="player_join_never">Don\'t remind me again</string>
+    <string name="player_join_live">Join live</string>
+    <string name="player_later">Later</string>
+    <string name="quality_title">Select Stream Quality</string>
+    <string name="quality_done">Done</string>
+    <string name="quality_subtitle">Direct video stream renditions</string>
+    <string name="quality_hd_source">HD / SOURCE</string>
+    <string name="quality_hls_live">HLS Live Stream</string>
+    <string name="quality_direct_stream">Direct Stream</string>
+
+    <!-- Playback notification -->
+    <string name="playback_channel_name">Stream Playback</string>
+    <string name="playback_channel_description">Controls and status for background stream playback</string>
+    <string name="playback_action_pause">Pause</string>
+    <string name="playback_action_play">Play</string>
+    <string name="playback_action_stop">Stop</string>
+    <string name="playback_default_streamer">Live Stream</string>
+
+    <!-- Backup errors -->
+    <string name="export_open_failed">Could not open the chosen location for writing.</string>
+    <string name="import_read_failed">Could not read the chosen file.</string>
 </resources>

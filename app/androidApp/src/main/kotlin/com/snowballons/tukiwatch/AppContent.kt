@@ -1,5 +1,6 @@
 package com.snowballons.tukiwatch
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -444,11 +445,12 @@ fun AppContent(
     }
 }
 
+@Composable
 internal fun getTimeGreeting(): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     return when {
-        hour < 12 -> "Good Morning"
-        hour < 17 -> "Good Afternoon"
-        else -> "Good Evening"
+        hour < 12 -> stringResource(R.string.greeting_morning)
+        hour < 17 -> stringResource(R.string.greeting_afternoon)
+        else -> stringResource(R.string.greeting_evening)
     }
 }

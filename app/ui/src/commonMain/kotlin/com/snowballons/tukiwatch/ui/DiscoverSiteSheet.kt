@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -64,21 +66,20 @@ internal fun DiscoverEmptyState(
             )
         }
         Text(
-            text = "No matching sites",
+            text = stringResource(Res.string.discover_no_sites_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurface,
         )
         Text(
-            text = "Nothing matches this search and filter. " +
-                "Try a site name or domain like twitch.tv.",
+            text = stringResource(Res.string.discover_no_sites_body),
             style = MaterialTheme.typography.bodySmall,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Button(onClick = onClear) {
-            Text("Clear search & filters")
+            Text(stringResource(Res.string.discover_clear_filters))
         }
     }
 }
@@ -129,7 +130,7 @@ internal fun SiteDetailSheet(
             ) {
                 Icon(
                     imageVector = TukiIcons.Close,
-                    contentDescription = "Close site details",
+                    contentDescription = stringResource(Res.string.discover_close_details),
                     tint = scheme.onSurfaceVariant,
                 )
             }
@@ -149,21 +150,21 @@ internal fun SiteDetailSheet(
         ) {
             if (site.hasQuickPreset && quickPreset != null) {
                 DetailPill(
-                    text = "Quick setup preset",
+                    text = stringResource(Res.string.discover_pill_quick_preset),
                     container = scheme.primaryContainer.copy(alpha = 0.7f),
                     content = scheme.onPrimaryContainer,
                 )
             }
             if (site.supportsLive) {
                 DetailPill(
-                    text = "Live",
+                    text = stringResource(Res.string.common_live),
                     container = palette.live.copy(alpha = 0.16f),
                     content = palette.live,
                 )
             }
             if (site.supportsVod) {
                 DetailPill(
-                    text = "VOD",
+                    text = stringResource(Res.string.discover_vod),
                     container = scheme.secondary.copy(alpha = 0.16f),
                     content = scheme.secondary,
                 )
@@ -177,14 +178,14 @@ internal fun SiteDetailSheet(
             }
             if (site.requiresBrowser) {
                 DetailPill(
-                    text = "Browser required",
+                    text = stringResource(Res.string.discover_browser_required),
                     container = scheme.errorContainer.copy(alpha = 0.55f),
                     content = scheme.onErrorContainer,
                 )
             }
             if (site.requiresSignIn) {
                 DetailPill(
-                    text = "Sign-in",
+                    text = stringResource(Res.string.discover_badge_sign_in),
                     container = scheme.errorContainer.copy(alpha = 0.55f),
                     content = scheme.onErrorContainer,
                 )
@@ -196,10 +197,13 @@ internal fun SiteDetailSheet(
         if (site.constantStreams.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 SheetSectionTitle(
-                    if (site.constantStreams.size == 1) "Constant stream" else "Constant streams",
+                    stringResource(
+                        if (site.constantStreams.size == 1) Res.string.discover_constant_stream
+                        else Res.string.discover_constant_streams,
+                    ),
                 )
                 Text(
-                    text = "Tap Add to open it in Add Stream.",
+                    text = stringResource(Res.string.discover_tap_add_hint),
                     style = MaterialTheme.typography.labelSmall,
                     color = scheme.onSurfaceVariant,
                 )
@@ -232,7 +236,7 @@ internal fun SiteDetailSheet(
                             )
                         }
                         ConstantAddButton(
-                            label = "Add",
+                            label = stringResource(Res.string.common_add),
                             onClick = { onAddConstant(stream) },
                         )
                     }
@@ -242,7 +246,10 @@ internal fun SiteDetailSheet(
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SheetSectionTitle(
-                if (site.urls.size == 1) "Supported URL" else "Supported URLs",
+                stringResource(
+                    if (site.urls.size == 1) Res.string.discover_supported_url
+                    else Res.string.discover_supported_urls,
+                ),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -254,7 +261,7 @@ internal fun SiteDetailSheet(
 
         if (site.notes.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SheetSectionTitle("Notes")
+                SheetSectionTitle(stringResource(Res.string.discover_notes))
                 site.notes.forEach { note ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
@@ -277,13 +284,13 @@ internal fun SiteDetailSheet(
             onClick = onUseSite,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Open in Add Stream →")
+            Text(stringResource(Res.string.discover_open_in_add))
         }
         TextButton(
             onClick = onClose,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text("Back to results")
+            Text(stringResource(Res.string.discover_back_to_results))
         }
     }
 }

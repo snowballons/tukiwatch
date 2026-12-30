@@ -1,5 +1,6 @@
 package com.snowballons.tukiwatch
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,16 +54,16 @@ internal fun PlayerQualitySheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Select Stream Quality",
+                        text = stringResource(R.string.quality_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     TextButton(onClick = onDismiss) {
-                        Text("Done")
+                        Text(stringResource(R.string.quality_done))
                     }
                 }
                 Text(
-                    text = "Direct video stream renditions",
+                    text = stringResource(R.string.quality_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -109,7 +110,7 @@ internal fun PlayerQualitySheet(
                                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
-                                                text = "HD / SOURCE",
+                                                text = stringResource(R.string.quality_hd_source),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = palette.live
@@ -118,7 +119,9 @@ internal fun PlayerQualitySheet(
                                     }
                                 }
                                 Text(
-                                    text = if (item.url?.contains(".m3u8") == true) "HLS Live Stream" else "Direct Stream",
+                                    text = if (item.url?.contains(".m3u8") == true)
+                                        stringResource(R.string.quality_hls_live)
+                                    else stringResource(R.string.quality_direct_stream),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

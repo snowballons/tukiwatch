@@ -1,5 +1,6 @@
 package com.snowballons.tukiwatch
 
+import androidx.compose.ui.res.stringResource
 import android.app.Activity
 import android.graphics.Rect
 import android.view.View
@@ -436,7 +437,7 @@ fun FullPlayerScreen(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "LIVE",
+                        text = stringResource(R.string.player_live),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -451,7 +452,7 @@ fun FullPlayerScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .clickable(
-                            onClickLabel = "Expand player",
+                            onClickLabel = stringResource(R.string.player_expand),
                             onClick = onExpand,
                         )
                 )
@@ -461,7 +462,10 @@ fun FullPlayerScreen(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .size(48.dp)
-                        .clickable(onClickLabel = "Stop playback", onClick = onClose),
+                        .clickable(
+                            onClickLabel = stringResource(R.string.player_stop_playback),
+                            onClick = onClose,
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -473,7 +477,7 @@ fun FullPlayerScreen(
                     ) {
                         Icon(
                             imageVector = TukiIcons.Close,
-                            contentDescription = "Stop playback",
+                            contentDescription = stringResource(R.string.player_stop_playback),
                             tint = Color.White,
                             modifier = Modifier.size(15.dp),
                         )
@@ -493,7 +497,7 @@ fun FullPlayerScreen(
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Loading stream…",
+                            text = stringResource(R.string.player_loading),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White
                         )
@@ -622,10 +626,10 @@ fun FullPlayerScreen(
                     TextButton(
                         onClick = { controller.resolveAndPlay(controller.url, forceRefresh = true) },
                     ) {
-                        Text("Retry", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.retry), fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { showFullscreenInfo = true }) {
-                        Text("Info")
+                        Text(stringResource(R.string.player_info))
                     }
                 }
             }
@@ -640,7 +644,7 @@ fun FullPlayerScreen(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClickLabel = "Close stream info",
+                        onClickLabel = stringResource(R.string.player_close_info),
                     ) { showFullscreenInfo = false }
             )
             StreamInfoContent(

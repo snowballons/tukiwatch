@@ -52,13 +52,6 @@ class StreamUtilsTest {
     }
 
     @Test
-    fun countLabelPluralizesCorrectly() {
-        assertEquals("0 channels", StreamUtils.countLabel(0, "channel"))
-        assertEquals("1 channel", StreamUtils.countLabel(1, "channel"))
-        assertEquals("2 channels", StreamUtils.countLabel(2, "channel"))
-    }
-
-    @Test
     fun meaningfulAuthorRejectsPlaceholdersAndFileNames() {
         assertFalse(StreamUtils.isMeaningfulAuthor(null))
         assertFalse(StreamUtils.isMeaningfulAuthor("  "))

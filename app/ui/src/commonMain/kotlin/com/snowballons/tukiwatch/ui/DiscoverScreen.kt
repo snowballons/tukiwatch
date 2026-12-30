@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +84,7 @@ fun DiscoverScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Discover",
+                    text = stringResource(Res.string.discover_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
@@ -96,7 +98,8 @@ fun DiscoverScreen(
                 ) {
                     Icon(
                         imageVector = TukiIcons.Search,
-                        contentDescription = if (searchOpen) "Close search" else "Search sites",
+                        contentDescription = if (searchOpen) stringResource(Res.string.common_close_search)
+                        else stringResource(Res.string.discover_search_sites),
                         tint = if (searchOpen) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -107,7 +110,7 @@ fun DiscoverScreen(
                 TukiSearchRow(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = "Search sites or domains…",
+                    placeholder = stringResource(Res.string.discover_search_placeholder),
                     onClose = {
                         query = ""
                         searchOpen = false
@@ -151,7 +154,10 @@ fun DiscoverScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             val heading = when {
-                                trimmedQuery.isNotEmpty() -> "Matches for \"$trimmedQuery\""
+                                trimmedQuery.isNotEmpty() -> stringResource(
+                                    Res.string.discover_matches_for,
+                                    trimmedQuery,
+                                )
                                 filter != SiteFilter.ALL -> filter.heading
                                 else -> SiteFilter.ALL.heading
                             }
@@ -167,9 +173,13 @@ fun DiscoverScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (isDefaultView) {
-                                    "${SiteCatalog.sites.size} sites"
+                                    stringResource(Res.string.discover_sites_count, SiteCatalog.sites.size)
                                 } else {
-                                    "${results.size} of ${SiteCatalog.sites.size} sites"
+                                    stringResource(
+                                        Res.string.discover_results_of_sites,
+                                        results.size,
+                                        SiteCatalog.sites.size,
+                                    )
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -194,8 +204,7 @@ fun DiscoverScreen(
                                     .size(16.dp),
                             )
                             Text(
-                                text = "Tap a site for details. Choose Add to open it in Add Stream, " +
-                                    "then preview it or save it to My List.",
+                                text = stringResource(Res.string.discover_tip),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -215,8 +224,11 @@ fun DiscoverScreen(
                 } else if (isDefaultView) {
                     item(key = "quick-header") {
                         DiscoverSectionHeader(
-                            title = "Quick setup",
-                            detail = "${SiteCatalog.quickSites.size} quick setup sites",
+                            title = stringResource(Res.string.discover_quick_setup),
+                            detail = stringResource(
+                                Res.string.discover_quick_setup_count,
+                                SiteCatalog.quickSites.size,
+                            ),
                         )
                     }
                     items(SiteCatalog.quickSites, key = { "quick-${it.id}" }) { site ->
@@ -228,8 +240,11 @@ fun DiscoverScreen(
                     }
                     item(key = "all-header") {
                         DiscoverSectionHeader(
-                            title = "All supported sites",
-                            detail = "${SiteCatalog.longTailSites.size} more · A–Z",
+                            title = stringResource(Res.string.discover_all_sites),
+                            detail = stringResource(
+                                Res.string.discover_more_az,
+                                SiteCatalog.longTailSites.size,
+                            ),
                         )
                     }
                     items(SiteCatalog.longTailSites, key = { "tail-${it.id}" }) { site ->
@@ -243,11 +258,15 @@ fun DiscoverScreen(
                     item(key = "results-header") {
                         DiscoverSectionHeader(
                             title = if (trimmedQuery.isNotEmpty()) {
-                                "Matches · ${results.size}"
+                                stringResource(Res.string.discover_matches_count, results.size)
                             } else {
-                                "${filter.label} · ${results.size}"
+                                stringResource(Res.string.discover_filter_results, filter.label, results.size)
                             },
-                            detail = "${results.size} of ${SiteCatalog.sites.size}",
+                            detail = stringResource(
+                                Res.string.discover_results_of_sites,
+                                results.size,
+                                SiteCatalog.sites.size,
+                            ),
                         )
                     }
                     items(results, key = { "result-${it.id}" }) { site ->

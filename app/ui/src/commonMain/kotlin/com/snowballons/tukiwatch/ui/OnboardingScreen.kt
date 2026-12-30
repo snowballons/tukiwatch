@@ -41,42 +41,41 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.snowballons.tukiwatch.ui.res.*
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 data class OnboardingSlide(
-    val title: String,
-    val description: String,
-    val badge: String,
+    val title: StringResource,
+    val description: StringResource,
+    val badge: StringResource,
     val glyph: String,
 )
 
 private val SLIDES = listOf(
     OnboardingSlide(
-        title = "Every platform, one list",
-        description = "Follow channels from Twitch, YouTube, TikTok and 20 preset platforms. " +
-            "Streams resolve on your device — no servers, no telemetry.",
-        badge = "ON-DEVICE RESOLUTION",
+        title = Res.string.onboarding_title_1,
+        description = Res.string.onboarding_desc_1,
+        badge = Res.string.onboarding_badge_1,
         glyph = "📺",
     ),
     OnboardingSlide(
-        title = "Live status at a glance",
-        description = "Favourites are checked quietly in the background, so live badges, " +
-            "titles, categories and viewer counts are already there when you open the app.",
-        badge = "BATTERY FRIENDLY",
+        title = Res.string.onboarding_title_2,
+        description = Res.string.onboarding_desc_2,
+        badge = Res.string.onboarding_badge_2,
         glyph = "⚡",
     ),
     OnboardingSlide(
-        title = "Watch your way",
-        description = "Pick a quality, keep the audio going with the screen off, or pop the " +
-            "stream into picture-in-picture while you do something else.",
-        badge = "BACKGROUND & PiP",
+        title = Res.string.onboarding_title_3,
+        description = Res.string.onboarding_desc_3,
+        badge = Res.string.onboarding_badge_3,
         glyph = "🎧",
     ),
     OnboardingSlide(
-        title = "Yours, on your phone",
-        description = "Favourites and preferences never leave the device. Export or restore a " +
-            "clean JSON backup whenever you like from Settings.",
-        badge = "YOUR DATA",
+        title = Res.string.onboarding_title_4,
+        description = Res.string.onboarding_desc_4,
+        badge = Res.string.onboarding_badge_4,
         glyph = "🔒",
     ),
 )
@@ -123,7 +122,7 @@ fun OnboardingScreen(
                 if (!isLast) {
                     TextButton(onClick = onComplete) {
                         Text(
-                            text = "Skip",
+                            text = stringResource(Res.string.onboarding_skip),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -163,7 +162,8 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(14.dp),
             ) {
                 Text(
-                    text = if (isLast) "Get Started" else "Continue",
+                    text = if (isLast) stringResource(Res.string.onboarding_get_started)
+                    else stringResource(Res.string.onboarding_continue),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -208,7 +208,7 @@ private fun OnboardingPage(
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Text(
-                text = slide.badge,
+                text = stringResource(slide.badge),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -218,7 +218,7 @@ private fun OnboardingPage(
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = slide.title,
+            text = stringResource(slide.title),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -228,7 +228,7 @@ private fun OnboardingPage(
         Spacer(Modifier.height(12.dp))
 
         Text(
-            text = slide.description,
+            text = stringResource(slide.description),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -256,17 +256,23 @@ private fun PageIndicator(
                 animationSpec = tween(250),
                 label = "indicator_dot_width",
             )
+            val goToPage = stringResource(Res.string.onboarding_go_to_page, index + 1)
+            val pageDescription = stringResource(
+                Res.string.onboarding_page_of,
+                index + 1,
+                pageCount,
+            )
             // The dot stays small, but the touch target around it is 24dp so a
             // jump to a page never needs pixel-perfect aim.
             Box(
                 modifier = Modifier
                     .size(width = 24.dp, height = 24.dp)
                     .clickable(
-                        onClickLabel = "Go to page ${index + 1}",
+                        onClickLabel = goToPage,
                         onClick = { onSelect(index) },
                     )
                     .semantics {
-                        contentDescription = "Page ${index + 1} of $pageCount"
+                        contentDescription = pageDescription
                         selected = isSelected
                     },
                 contentAlignment = Alignment.Center,

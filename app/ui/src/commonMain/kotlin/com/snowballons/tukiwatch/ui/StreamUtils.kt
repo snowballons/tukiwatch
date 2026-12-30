@@ -61,10 +61,6 @@ object StreamUtils {
         return chosen.removePrefix("@").ifBlank { "Stream" }
     }
 
-    /** "1 channel" / "2 channels" — keeps counts grammatical everywhere. */
-    fun countLabel(count: Int, singular: String, plural: String = "${singular}s"): String =
-        "$count ${if (count == 1) singular else plural}"
-
     /**
      * True when an engine-supplied author looks like a real channel name, not
      * a placeholder word or a filename/URL tail (for example "x36xhzz.m3u8").

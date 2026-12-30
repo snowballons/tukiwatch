@@ -1,5 +1,8 @@
 package com.snowballons.tukiwatch
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +67,8 @@ internal fun PlayerHeader(
         IconButton(onClick = onBack) {
             Icon(
                 imageVector = if (isFullscreen) TukiIcons.ArrowBack else TukiIcons.Minimize,
-                contentDescription = if (isFullscreen) "Exit fullscreen" else "Minimize player",
+                contentDescription = if (isFullscreen) stringResource(R.string.player_exit_fullscreen)
+                else stringResource(R.string.player_minimize),
                 tint = contentColor,
             )
         }
@@ -101,7 +105,8 @@ internal fun PlayerHeader(
         IconButton(onClick = onToggleFavorite) {
             Icon(
                 imageVector = if (isFavorite == true) TukiIcons.Star else TukiIcons.StarOutline,
-                contentDescription = if (isFavorite == true) "Favorited" else "Favorite",
+                contentDescription = if (isFavorite == true) stringResource(R.string.player_favorited)
+                    else stringResource(R.string.player_favorite),
                 tint = if (isFavorite == true) MaterialTheme.colorScheme.primary else contentColor,
             )
         }
@@ -110,7 +115,8 @@ internal fun PlayerHeader(
             IconButton(onClick = onToggleInfo) {
                 Icon(
                     imageVector = TukiIcons.Info,
-                    contentDescription = if (showInfo) "Hide stream info" else "Show stream info",
+                    contentDescription = if (showInfo) stringResource(R.string.player_hide_info)
+                    else stringResource(R.string.player_show_info),
                     tint = when {
                         infoHasError -> MaterialTheme.colorScheme.error
                         showInfo -> MaterialTheme.colorScheme.primary
@@ -123,7 +129,8 @@ internal fun PlayerHeader(
         IconButton(onClick = onToggleFullscreen) {
             Icon(
                 imageVector = if (isFullscreen) TukiIcons.FullscreenExit else TukiIcons.Fullscreen,
-                contentDescription = if (isFullscreen) "Exit fullscreen" else "Enter fullscreen",
+                contentDescription = if (isFullscreen) stringResource(R.string.player_exit_fullscreen)
+                    else stringResource(R.string.player_enter_fullscreen),
                 tint = contentColor,
             )
         }
@@ -131,7 +138,7 @@ internal fun PlayerHeader(
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = TukiIcons.Close,
-                contentDescription = "Stop playback",
+                contentDescription = stringResource(R.string.player_stop_playback),
                 tint = contentColor,
             )
         }
@@ -160,7 +167,8 @@ internal fun StreamInfoContent(
         // Stream title
         val displayTitle = streamMetadata?.title
             ?.takeIf { it.isNotBlank() && it.lowercase() != "live" }
-            ?: if (controller.extracting) "Loading stream…" else "Live Stream"
+            ?: if (controller.extracting) stringResource(R.string.player_loading)
+            else stringResource(R.string.player_live_stream)
         Text(
             text = displayTitle,
             style = MaterialTheme.typography.titleLarge,
@@ -186,7 +194,9 @@ internal fun StreamInfoContent(
         // Category & Viewer count
         val metaDetails = listOfNotNull(
             streamMetadata?.category?.takeIf { it.isNotBlank() },
-            streamMetadata?.viewerCount?.let { "$it viewers" }
+            streamMetadata?.viewerCount?.let {
+                pluralStringResource(R.plurals.viewers_count, it, it)
+            }
         )
         if (metaDetails.isNotEmpty()) {
             Text(
@@ -215,7 +225,8 @@ internal fun StreamInfoContent(
         // Quality switcher with bottom-sheet trigger
         val directQualities = controller.orderedQualities()
         if (directQualities.isNotEmpty()) {
-            val currentQualityName = controller.selected?.quality ?: directQualities.firstOrNull()?.quality ?: "Auto"
+            val currentQualityName = controller.selected?.quality ?: directQualities.firstOrNull()?.quality
+                ?: stringResource(R.string.player_auto)
 
             // Clickable Stream Quality card that triggers the modal bottom sheet
             OutlinedCard(
@@ -235,7 +246,7 @@ internal fun StreamInfoContent(
                 ) {
                     Column {
                         Text(
-                            text = "Stream Quality",
+                            text = stringResource(R.string.player_stream_quality),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -254,7 +265,7 @@ internal fun StreamInfoContent(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Change (${directQualities.size}) ▾",
+                            text = stringResource(R.string.player_change_quality, directQualities.size),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -280,11 +291,16 @@ internal fun StreamInfoContent(
                     onClick = onToggleFavorite,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(if (isFavorite == false) "+ Save" else "Save", maxLines = 1)
+                    Text(
+                        if (isFavorite == false) stringResource(R.string.player_save_add)
+                        else stringResource(R.string.player_save),
+                        maxLines = 1,
+                    )
                 }
             }
 
-            val targetPlatformName = platform?.replaceFirstChar { it.uppercase() } ?: "App"
+            val targetPlatformName = platform?.replaceFirstChar { it.uppercase() }
+                ?: stringResource(R.string.player_app)
             OutlinedButton(
                 onClick = onOpenOfficialApp,
                 modifier = Modifier.weight(1f),
@@ -294,7 +310,7 @@ internal fun StreamInfoContent(
                 border = BorderStroke(1.dp, platformColor.copy(alpha = 0.7f))
             ) {
                 Text(
-                    text = "Open in $targetPlatformName ↗",
+                    text = stringResource(R.string.player_open_in_app, targetPlatformName),
                     maxLines = 1,
                     fontWeight = FontWeight.SemiBold,
                     overflow = TextOverflow.Ellipsis
@@ -318,18 +334,17 @@ internal fun JoinReminderDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Join the live stream?") },
+        title = { Text(stringResource(R.string.player_join_title)) },
         text = {
             Column {
                 Text(
-                    text = "You've been watching $streamerName for a while. " +
-                        "Open the official app to join chat and take part while the stream is live."
+                    text = stringResource(R.string.player_join_body, streamerName)
                 )
                 TextButton(
                     onClick = onDisableJoinReminder,
                 ) {
                     Text(
-                        text = "Don't remind me again",
+                        text = stringResource(R.string.player_join_never),
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
@@ -337,12 +352,12 @@ internal fun JoinReminderDialog(
         },
         confirmButton = {
             TextButton(onClick = onJoin) {
-                Text("Join live")
+                Text(stringResource(R.string.player_join_live))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Later")
+                Text(stringResource(R.string.player_later))
             }
         },
     )

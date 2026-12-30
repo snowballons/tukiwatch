@@ -1,5 +1,9 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,13 +41,14 @@ import com.snowballons.tukiwatch.net.userMessage
 import com.snowballons.tukiwatch.ui.theme.LocalTukiPalette
 import com.snowballons.tukiwatch.ui.theme.PlatformColors
 
+@Composable
 private fun LiveStream.titleText(): String =
     if (status == STATUS_ONLINE && title.isNotBlank()) {
         title
     } else if (status == STATUS_ERROR) {
-        errorDetails?.userMessage() ?: error ?: "Stream error"
+        errorDetails?.userMessage() ?: error ?: stringResource(Res.string.stream_error)
     } else {
-        "Offline"
+        stringResource(Res.string.stream_offline)
     }
 
 /**
@@ -135,7 +140,7 @@ fun StreamCard(
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = "▶ PLAY",
+                            text = stringResource(Res.string.stream_play),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -188,7 +193,9 @@ fun StreamCard(
                 if (!compact) {
                     val metaParts = listOfNotNull(
                         stream.category?.takeIf { it.isNotBlank() },
-                        stream.viewerCount?.let { "$it viewers" }
+                        stream.viewerCount?.let {
+                            pluralStringResource(Res.plurals.viewers_count, it, it)
+                        }
                     )
 
                     if (metaParts.isNotEmpty()) {
@@ -293,7 +300,9 @@ fun StreamRowCard(
                 val metaParts = listOfNotNull(
                     stream.platform?.uppercase(),
                     stream.category?.takeIf { it.isNotBlank() },
-                    stream.viewerCount?.let { "$it viewers" },
+                    stream.viewerCount?.let {
+                        pluralStringResource(Res.plurals.viewers_count, it, it)
+                    },
                 )
                 if (metaParts.isNotEmpty()) {
                     Text(

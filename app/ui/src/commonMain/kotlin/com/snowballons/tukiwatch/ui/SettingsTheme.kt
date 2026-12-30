@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -67,8 +69,11 @@ internal fun ThemeDropdown(
     var expanded by remember { mutableStateOf(false) }
     val palette = LocalTukiPalette.current
     val currentTheme = TukiThemes.find { it.key == currentThemeId }
-    val currentLabel = if (currentThemeId == "system") "Follow system" else (currentTheme?.label ?: "Follow system")
-    val currentSubtitle = if (currentThemeId == "system") "matches your device" else (if (currentTheme?.dark == true) "dark" else "light")
+    val followSystem = stringResource(Res.string.settings_follow_system)
+    val currentLabel = if (currentThemeId == "system") followSystem else (currentTheme?.label ?: followSystem)
+    val currentSubtitle = if (currentThemeId == "system") stringResource(Res.string.settings_matches_device)
+    else if (currentTheme?.dark == true) stringResource(Res.string.common_dark)
+    else stringResource(Res.string.common_light)
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -113,13 +118,13 @@ internal fun ThemeDropdown(
                 text = {
                     Column {
                         Text(
-                            text = "Follow system",
+                            text = followSystem,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = if (currentThemeId == "system") FontWeight.Bold else FontWeight.Medium,
                             color = if (currentThemeId == "system") palette.primary else MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "matches your device",
+                            text = stringResource(Res.string.settings_matches_device),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -156,7 +161,8 @@ internal fun ThemeDropdown(
                                 color = if (isSelected) palette.primary else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = if (theme.dark) "dark" else "light",
+                                text = if (theme.dark) stringResource(Res.string.common_dark)
+                                else stringResource(Res.string.common_light),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

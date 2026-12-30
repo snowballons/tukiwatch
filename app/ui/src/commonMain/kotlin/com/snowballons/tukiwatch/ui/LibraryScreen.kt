@@ -1,5 +1,9 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,13 +118,18 @@ fun LibraryScreen(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = "My List",
+                    text = stringResource(Res.string.my_list_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "${StreamUtils.countLabel(streams.size, "channel")} ($liveCount live)",
+                    text = pluralStringResource(
+                        Res.plurals.my_list_summary,
+                        streams.size,
+                        streams.size,
+                        liveCount,
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -134,7 +143,8 @@ fun LibraryScreen(
             ) {
                 Icon(
                     imageVector = TukiIcons.Search,
-                    contentDescription = if (searchOpen) "Close search" else "Search My List",
+                    contentDescription = if (searchOpen) stringResource(Res.string.common_close_search)
+                    else stringResource(Res.string.my_list_search),
                     tint = if (searchOpen) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -158,7 +168,7 @@ fun LibraryScreen(
                 } else {
                     Icon(
                         imageVector = TukiIcons.Refresh,
-                        contentDescription = "Refresh My List",
+                        contentDescription = stringResource(Res.string.my_list_refresh),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -183,18 +193,15 @@ fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (offline) {
-                            "No internet connection — showing last known stream status."
-                        } else {
-                            "Could not refresh all streams — showing last known status."
-                        },
+                        text = if (offline) stringResource(Res.string.home_offline_banner)
+                        else stringResource(Res.string.home_degraded_banner),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onRefresh, enabled = !loading) {
                         Text(
-                            text = "Retry",
+                            text = stringResource(Res.string.retry),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error,
@@ -209,7 +216,7 @@ fun LibraryScreen(
             TukiSearchRow(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Search My List…",
+                placeholder = stringResource(Res.string.my_list_search_placeholder),
                 onClose = {
                     searchQuery = ""
                     searchOpen = false
@@ -228,7 +235,7 @@ fun LibraryScreen(
             ) {
                 platforms.forEach { platform ->
                     TukiFilterChip(
-                        label = if (platform == "all") "All"
+                        label = if (platform == "all") stringResource(Res.string.platform_all)
                         else platform.replaceFirstChar { it.uppercase() },
                         selected = selectedPlatform == platform,
                         onClick = { selectedPlatform = platform },
@@ -272,8 +279,8 @@ fun LibraryScreen(
                             )
                             Spacer(Modifier.height(16.dp))
                             Text(
-                                text = if (streams.isEmpty()) "Your list is empty"
-                                    else "No matching channels found",
+                                text = if (streams.isEmpty()) stringResource(Res.string.my_list_empty_title)
+                                else stringResource(Res.string.my_list_no_match_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -281,9 +288,8 @@ fun LibraryScreen(
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                text = if (streams.isEmpty())
-                                    "Save your favorite streamers from the Add tab."
-                                else "Try adjusting your search query or filter.",
+                                text = if (streams.isEmpty()) stringResource(Res.string.my_list_empty_body)
+                                else stringResource(Res.string.my_list_no_match_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -313,7 +319,7 @@ fun LibraryScreen(
                                     },
                                 ) {
                                     Text(
-                                        "Remove",
+                                        stringResource(Res.string.common_remove),
                                         color = MaterialTheme.colorScheme.error,
                                         style = MaterialTheme.typography.labelMedium
                                     )
@@ -330,8 +336,10 @@ fun LibraryScreen(
     streamToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { streamToDelete = null },
-            title = { Text("Remove from My List") },
-            text = { Text("Are you sure you want to remove '${target.streamerName}' from your favorites?") },
+            title = { Text(stringResource(Res.string.my_list_remove_title)) },
+            text = {
+                Text(stringResource(Res.string.my_list_remove_body, target.streamerName))
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -340,12 +348,12 @@ fun LibraryScreen(
                         streamToDelete = null
                     }
                 ) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(Res.string.common_remove), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { streamToDelete = null }) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         )

@@ -3,7 +3,6 @@ package com.snowballons.tukiwatch.ui
 import com.snowballons.tukiwatch.ui.res.Res
 import com.snowballons.tukiwatch.ui.res.home_change_layout
 import com.snowballons.tukiwatch.ui.res.home_check_again
-import com.snowballons.tukiwatch.ui.res.home_close_search
 import com.snowballons.tukiwatch.ui.res.home_degraded_banner
 import com.snowballons.tukiwatch.ui.res.home_empty_body
 import com.snowballons.tukiwatch.ui.res.home_empty_degraded_body
@@ -13,6 +12,7 @@ import com.snowballons.tukiwatch.ui.res.home_empty_no_channels_title
 import com.snowballons.tukiwatch.ui.res.home_empty_offline_title
 import com.snowballons.tukiwatch.ui.res.home_empty_search_body
 import com.snowballons.tukiwatch.ui.res.home_empty_search_title
+import com.snowballons.tukiwatch.ui.res.common_close_search
 import com.snowballons.tukiwatch.ui.res.home_live_now
 import com.snowballons.tukiwatch.ui.res.home_offline_banner
 import com.snowballons.tukiwatch.ui.res.home_refresh_streams
@@ -86,7 +86,7 @@ fun HomeScreen(
     onRefresh: () -> Unit,
     onStreamClick: (LiveStream) -> Unit,
     modifier: Modifier = Modifier,
-    greeting: String = "Live Now",
+    greeting: String = "",
     layout: String = Prefs.LAYOUT_CARDS,
     onLayoutChange: (String) -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
@@ -136,7 +136,7 @@ fun HomeScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = greeting,
+                    text = greeting.ifBlank { stringResource(Res.string.home_live_now) },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -167,7 +167,7 @@ fun HomeScreen(
                 Icon(
                     imageVector = TukiIcons.Search,
                     contentDescription = stringResource(
-                        if (searchOpen) Res.string.home_close_search else Res.string.home_search_streams,
+                        if (searchOpen) Res.string.common_close_search else Res.string.home_search_streams,
                     ),
                     tint = if (searchOpen) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,

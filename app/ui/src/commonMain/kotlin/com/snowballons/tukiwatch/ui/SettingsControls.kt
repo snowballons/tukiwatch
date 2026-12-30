@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +38,7 @@ import com.snowballons.tukiwatch.ui.theme.TukiShapes
 @Composable
 internal fun SettingsHeader() {
     Text(
-        text = "Settings",
+        text = stringResource(Res.string.settings_title),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground,
@@ -265,7 +267,7 @@ internal fun SupportButton(onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "♥  Support the project",
+            text = stringResource(Res.string.settings_support_button),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.ExtraBold,
             color = Color.White,
@@ -282,13 +284,13 @@ internal fun SettingsFooter(versionName: String, versionCode: Int) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "TukiWatch $versionName ($versionCode)",
+            text = stringResource(Res.string.settings_version_format, versionName, versionCode),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = "Every stream. One watchlist. · No servers, no tracking.",
+            text = stringResource(Res.string.settings_tagline),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
@@ -319,14 +321,14 @@ internal fun TrackingStatsCard(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatColumn(label = "Tracked", value = "$trackedCount")
+            StatColumn(label = stringResource(Res.string.settings_tracked), value = "$trackedCount")
             Box(
                 modifier = Modifier
                     .width(1.dp)
                     .height(30.dp)
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)),
             )
-            StatColumn(label = "Platforms", value = "$platformsCount")
+            StatColumn(label = stringResource(Res.string.settings_platforms), value = "$platformsCount")
             Box(
                 modifier = Modifier
                     .width(1.dp)
@@ -334,7 +336,7 @@ internal fun TrackingStatsCard(
                     .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)),
             )
             StatColumn(
-                label = "Live Now",
+                label = stringResource(Res.string.home_live_now),
                 value = "$liveCount",
                 valueColor = if (liveCount > 0) LocalTukiPalette.current.live else null,
             )

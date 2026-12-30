@@ -11,9 +11,19 @@ enum class AddHelperTone {
     ERROR,
 }
 
+/** What the Add screen shows under the input; the screen maps it to resources. */
+sealed interface AddHelper {
+    data class PastePageUrl(val domains: String) : AddHelper
+    data class NeedFullUrl(val domains: String) : AddHelper
+    data class LinkMatches(val matched: String) : AddHelper
+    data class HostNotListed(val host: String, val siteName: String) : AddHelper
+    data class SupportedDomains(val domains: String) : AddHelper
+    data object DirectLink : AddHelper
+}
+
 data class AddUrlState(
     val resolvedUrl: String,
-    val helper: String?,
+    val helper: AddHelper?,
     val helperTone: AddHelperTone,
     val showTargetCard: Boolean,
     val isUrlOnly: Boolean,
@@ -37,7 +47,7 @@ fun resolveAddUrlState(
         if (trimmed.isEmpty()) {
             return AddUrlState(
                 resolvedUrl = "",
-                helper = "Paste the full page URL from one of: $domains.",
+                helper = AddHelper.PastePageUrl(domains),
                 helperTone = AddHelperTone.NEUTRAL,
                 showTargetCard = false,
                 isUrlOnly = true,
@@ -46,7 +56,7 @@ fun resolveAddUrlState(
         if (!isHttp) {
             return AddUrlState(
                 resolvedUrl = "",
-                helper = "Enter a full URL starting with https:// (or http://). Supported domains: $domains.",
+                helper = AddHelper.NeedFullUrl(domains),
                 helperTone = AddHelperTone.ERROR,
                 showTargetCard = false,
                 isUrlOnly = true,
@@ -57,21 +67,21 @@ fun resolveAddUrlState(
         return when {
             matched != null -> AddUrlState(
                 resolvedUrl = trimmed,
-                helper = "Link matches $matched. Tap Preview to check it.",
+                helper = AddHelper.LinkMatches(matched),
                 helperTone = AddHelperTone.GOOD,
                 showTargetCard = false,
                 isUrlOnly = true,
             )
             host != null -> AddUrlState(
                 resolvedUrl = trimmed,
-                helper = "Host $host is not listed for ${urlOnlySite.name}. You can still preview it, or choose Custom URL.",
+                helper = AddHelper.HostNotListed(host, urlOnlySite.name),
                 helperTone = AddHelperTone.WARN,
                 showTargetCard = false,
                 isUrlOnly = true,
             )
             else -> AddUrlState(
                 resolvedUrl = trimmed,
-                helper = "Supported domains: $domains.",
+                helper = AddHelper.SupportedDomains(domains),
                 helperTone = AddHelperTone.NEUTRAL,
                 showTargetCard = false,
                 isUrlOnly = true,
@@ -92,11 +102,7 @@ fun resolveAddUrlState(
     val isCustom = preset.key == "custom"
     return AddUrlState(
         resolvedUrl = resolvedUrl,
-        helper = if (isCustom) {
-            "Paste a direct stream link or a page link. Tap Preview to check it."
-        } else {
-            null
-        },
+        helper = if (isCustom) AddHelper.DirectLink else null,
         helperTone = if (isCustom) AddHelperTone.NEUTRAL else AddHelperTone.NONE,
         showTargetCard = resolvedUrl.isNotEmpty() && !isCustom,
         isUrlOnly = false,

@@ -1,5 +1,9 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -126,12 +130,13 @@ fun SiteConstraintCallouts(
         site.browser?.let { requirement ->
             SiteCallout(
                 icon = TukiIcons.Warning,
-                title = "Browser required",
-                body = "$requirement TukiWatch cannot run browser automation, so " +
-                    "playback may fail. Preview is still available.",
+                title = stringResource(Res.string.site_browser_required_title),
+                body = stringResource(Res.string.site_browser_required_body, requirement),
                 container = scheme.errorContainer.copy(alpha = 0.55f),
                 content = scheme.onErrorContainer,
-                actionLabel = siteUrl?.let { "Open ${site.primaryDomain}" },
+                actionLabel = siteUrl?.let {
+                    stringResource(Res.string.site_open_domain, site.primaryDomain)
+                },
                 onAction = siteUrl?.let { url ->
                     { runCatching { uriHandler.openUri(url) } }
                 },
@@ -140,7 +145,7 @@ fun SiteConstraintCallouts(
         site.account?.let { requirement ->
             SiteCallout(
                 icon = TukiIcons.Warning,
-                title = "Account / sign-in",
+                title = stringResource(Res.string.site_account_title),
                 body = requirement,
                 container = scheme.errorContainer.copy(alpha = 0.55f),
                 content = scheme.onErrorContainer,
@@ -149,7 +154,7 @@ fun SiteConstraintCallouts(
         site.region?.let { region ->
             SiteCallout(
                 icon = TukiIcons.Globe,
-                title = "Region",
+                title = stringResource(Res.string.site_region_title),
                 body = region,
                 container = scheme.primaryContainer.copy(alpha = 0.55f),
                 content = scheme.onPrimaryContainer,

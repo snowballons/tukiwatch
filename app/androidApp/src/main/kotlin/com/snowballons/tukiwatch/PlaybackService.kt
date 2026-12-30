@@ -86,12 +86,12 @@ class PlaybackService : Service() {
         val app = application as? TukiWatchApp
         when (PlaybackActions.commandFor(intent?.action)) {
             PlaybackCommand.START -> {
-                val streamerName = intent.getStringExtra(EXTRA_STREAMER_NAME)
+                val streamerName = intent?.getStringExtra(EXTRA_STREAMER_NAME)
                     ?: app?.activeStreamerName
-                    ?: "Live Stream"
-                val streamTitle = intent.getStringExtra(EXTRA_STREAM_TITLE)
+                    ?: getString(R.string.playback_default_streamer)
+                val streamTitle = intent?.getStringExtra(EXTRA_STREAM_TITLE)
                     ?: app?.activeStreamTitle
-                    ?: "TukiWatch"
+                    ?: getString(R.string.app_name)
 
                 app?.activeStreamerName = streamerName
                 app?.activeStreamTitle = streamTitle
@@ -140,8 +140,8 @@ class PlaybackService : Service() {
 
     private fun updateNotification(isPlaying: Boolean) {
         val app = application as? TukiWatchApp
-        val streamerName = app?.activeStreamerName ?: "Live Stream"
-        val streamTitle = app?.activeStreamTitle ?: "TukiWatch"
+        val streamerName = app?.activeStreamerName ?: getString(R.string.playback_default_streamer)
+        val streamTitle = app?.activeStreamTitle ?: getString(R.string.app_name)
         val notification = buildNotification(streamerName, streamTitle, isPlaying)
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(NOTIFICATION_ID, notification)
@@ -172,7 +172,7 @@ class PlaybackService : Service() {
             )
             NotificationCompat.Action.Builder(
                 android.R.drawable.ic_media_pause,
-                "Pause",
+                getString(R.string.playback_action_pause),
                 pausePendingIntent
             ).build()
         } else {
@@ -185,7 +185,7 @@ class PlaybackService : Service() {
             )
             NotificationCompat.Action.Builder(
                 android.R.drawable.ic_media_play,
-                "Play",
+                getString(R.string.playback_action_play),
                 playPendingIntent
             ).build()
         }
@@ -199,7 +199,7 @@ class PlaybackService : Service() {
         )
         val stopAction = NotificationCompat.Action.Builder(
             android.R.drawable.ic_menu_close_clear_cancel,
-            "Stop",
+            getString(R.string.playback_action_stop),
             stopPendingIntent
         ).build()
 
@@ -221,10 +221,10 @@ class PlaybackService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Stream Playback",
+                getString(R.string.playback_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Controls and status for background stream playback"
+                description = getString(R.string.playback_channel_description)
                 setShowBadge(false)
             }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

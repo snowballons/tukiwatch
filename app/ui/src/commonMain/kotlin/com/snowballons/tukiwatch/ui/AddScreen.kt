@@ -1,5 +1,8 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,31 +67,31 @@ data class PlatformPreset(
     val key: String,
     val name: String,
     val urlTemplate: String,
-    val placeholder: String,
+    val placeholder: StringResource,
 )
 
 val FULL_PRESET_PLATFORMS = listOf(
-    PlatformPreset("twitch", "Twitch", "https://www.twitch.tv/{identifier}", "Enter channel name (e.g. ninja)"),
-    PlatformPreset("youtube", "YouTube", "https://www.youtube.com/{identifier}", "Enter @username, channel ID, or video path"),
-    PlatformPreset("youtu-be", "YouTube (youtu.be)", "https://youtu.be/{identifier}", "Enter video ID"),
-    PlatformPreset("tiktok", "TikTok", "https://www.tiktok.com/@{identifier}", "Enter @username or stream URL"),
-    PlatformPreset("kick", "Kick", "https://kick.com/{identifier}", "Enter channel name"),
-    PlatformPreset("facebook", "Facebook", "https://www.facebook.com/{identifier}", "Enter page name or video URL"),
-    PlatformPreset("instagram", "Instagram", "https://www.instagram.com/{identifier}", "Enter username or post path"),
-    PlatformPreset("bigo", "Bigo Live", "https://www.bigo.tv/{identifier}", "Enter streamer name"),
-    PlatformPreset("dailymotion", "Dailymotion", "https://www.dailymotion.com/{identifier}", "Enter video or user path"),
-    PlatformPreset("vimeo", "Vimeo", "https://vimeo.com/{identifier}", "Enter video ID or user path"),
-    PlatformPreset("steam", "Steam Community", "https://steamcommunity.com/{identifier}", "Enter broadcast path"),
-    PlatformPreset("bilibili", "Bilibili", "https://live.bilibili.com/{identifier}", "Enter channel ID or video path"),
-    PlatformPreset("huya", "Huya", "https://www.huya.com/{identifier}", "Enter streamer name"),
-    PlatformPreset("picarto", "Picarto", "https://picarto.tv/{identifier}", "Enter channel name"),
-    PlatformPreset("trovo", "Trovo", "https://trovo.live/{identifier}", "Enter channel name"),
-    PlatformPreset("vk", "VK", "https://vk.com/{identifier}", "Enter video or user path"),
-    PlatformPreset("dlive", "DLive", "https://dlive.tv/{identifier}", "Enter channel name"),
-    PlatformPreset("goodgame", "GoodGame", "https://goodgame.ru/{identifier}", "Enter channel name"),
-    PlatformPreset("abematv", "AbemaTV", "https://abema.tv/{identifier}", "Enter channel or program path"),
-    PlatformPreset("aloula", "Aloula", "https://www.aloula.sa/{identifier}", "Enter channel or video path"),
-    PlatformPreset("custom", "Custom URL", "{identifier}", "https://example.com/live/stream.m3u8"),
+    PlatformPreset("twitch", "Twitch", "https://www.twitch.tv/{identifier}", Res.string.preset_placeholder_twitch),
+    PlatformPreset("youtube", "YouTube", "https://www.youtube.com/{identifier}", Res.string.preset_placeholder_youtube),
+    PlatformPreset("youtu-be", "YouTube (youtu.be)", "https://youtu.be/{identifier}", Res.string.preset_placeholder_youtu_be),
+    PlatformPreset("tiktok", "TikTok", "https://www.tiktok.com/@{identifier}", Res.string.preset_placeholder_tiktok),
+    PlatformPreset("kick", "Kick", "https://kick.com/{identifier}", Res.string.preset_placeholder_kick),
+    PlatformPreset("facebook", "Facebook", "https://www.facebook.com/{identifier}", Res.string.preset_placeholder_facebook),
+    PlatformPreset("instagram", "Instagram", "https://www.instagram.com/{identifier}", Res.string.preset_placeholder_instagram),
+    PlatformPreset("bigo", "Bigo Live", "https://www.bigo.tv/{identifier}", Res.string.preset_placeholder_bigo),
+    PlatformPreset("dailymotion", "Dailymotion", "https://www.dailymotion.com/{identifier}", Res.string.preset_placeholder_dailymotion),
+    PlatformPreset("vimeo", "Vimeo", "https://vimeo.com/{identifier}", Res.string.preset_placeholder_vimeo),
+    PlatformPreset("steam", "Steam Community", "https://steamcommunity.com/{identifier}", Res.string.preset_placeholder_steam),
+    PlatformPreset("bilibili", "Bilibili", "https://live.bilibili.com/{identifier}", Res.string.preset_placeholder_bilibili),
+    PlatformPreset("huya", "Huya", "https://www.huya.com/{identifier}", Res.string.preset_placeholder_huya),
+    PlatformPreset("picarto", "Picarto", "https://picarto.tv/{identifier}", Res.string.preset_placeholder_picarto),
+    PlatformPreset("trovo", "Trovo", "https://trovo.live/{identifier}", Res.string.preset_placeholder_trovo),
+    PlatformPreset("vk", "VK", "https://vk.com/{identifier}", Res.string.preset_placeholder_vk),
+    PlatformPreset("dlive", "DLive", "https://dlive.tv/{identifier}", Res.string.preset_placeholder_dlive),
+    PlatformPreset("goodgame", "GoodGame", "https://goodgame.ru/{identifier}", Res.string.preset_placeholder_goodgame),
+    PlatformPreset("abematv", "AbemaTV", "https://abema.tv/{identifier}", Res.string.preset_placeholder_abematv),
+    PlatformPreset("aloula", "Aloula", "https://www.aloula.sa/{identifier}", Res.string.preset_placeholder_aloula),
+    PlatformPreset("custom", "Custom URL", "{identifier}", Res.string.preset_placeholder_custom),
 )
 
 /** Number of non-custom presets offered by Add Stream. */
@@ -174,14 +177,17 @@ fun AddScreen(
     }
 
     val inputCaption = when {
-        urlSite != null -> "${urlSite.name} page URL"
-        selectedPreset.key == "custom" -> "Stream URL"
-        else -> "${selectedPreset.name} Channel / Identifier"
+        urlSite != null -> stringResource(Res.string.add_caption_site_url, urlSite.name)
+        selectedPreset.key == "custom" -> stringResource(Res.string.add_caption_stream_url)
+        else -> stringResource(Res.string.add_caption_channel, selectedPreset.name)
     }
     val inputPlaceholder = if (urlSite != null) {
-        "Paste a link from ${urlSite.urls.firstOrNull() ?: urlSite.primaryDomain}"
+        stringResource(
+            Res.string.add_placeholder_paste_link,
+            urlSite.urls.firstOrNull() ?: urlSite.primaryDomain,
+        )
     } else {
-        selectedPreset.placeholder
+        stringResource(selectedPreset.placeholder)
     }
 
     Column(
@@ -195,13 +201,13 @@ fun AddScreen(
         // Title Header
         Column {
             Text(
-                text = "Add Stream",
+                text = stringResource(Res.string.add_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Text(
-                text = "Choose a platform, browse supported sites, or enter a stream URL.",
+                text = stringResource(Res.string.add_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -240,7 +246,8 @@ fun AddScreen(
                         }
                         Column {
                             Text(
-                                text = if (urlSite != null) "Site · URL-only" else "Platform",
+                                text = if (urlSite != null) stringResource(Res.string.add_site_url_only)
+                                else stringResource(Res.string.add_platform_label),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -260,7 +267,8 @@ fun AddScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = if (urlSite != null) "Change ▾" else "Change ($QUICK_PRESET_COUNT) ▾",
+                            text = if (urlSite != null) stringResource(Res.string.add_change)
+                            else stringResource(Res.string.add_change_with_count, QUICK_PRESET_COUNT),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -294,13 +302,13 @@ fun AddScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Browse all ${SiteCatalog.sites.size} supported sites",
+                            text = stringResource(Res.string.add_browse_sites, SiteCatalog.sites.size),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Discover · search, filter and view details",
+                            text = stringResource(Res.string.add_browse_sites_subtitle),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -312,7 +320,7 @@ fun AddScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "Open",
+                            text = stringResource(Res.string.add_open),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
@@ -337,11 +345,11 @@ fun AddScreen(
                 value = inputIdentifier,
                 onValueChange = { inputIdentifier = it },
                 placeholder = inputPlaceholder,
-                clearContentDescription = "Clear input",
+                clearContentDescription = stringResource(Res.string.add_clear_input),
             )
             addUrlState.helper?.let { helper ->
                 Text(
-                    text = helper,
+                    text = addHelperText(helper),
                     style = MaterialTheme.typography.labelSmall,
                     color = helperColor,
                 )
@@ -359,7 +367,7 @@ fun AddScreen(
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
-                        text = "Target URL",
+                        text = stringResource(Res.string.add_target_url),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -394,9 +402,9 @@ fun AddScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Resolving…")
+                    Text(stringResource(Res.string.add_resolving))
                 } else {
-                    Text("Preview Stream")
+                    Text(stringResource(Res.string.add_preview))
                 }
             }
 
@@ -405,7 +413,8 @@ fun AddScreen(
                 enabled = resolvedUrl.isNotBlank() && !resolving,
                 modifier = Modifier.weight(0.9f),
             ) {
-                val label = if (isSaved) "★ Saved" else "+ Add"
+                val label = if (isSaved) stringResource(Res.string.add_saved_star)
+                else stringResource(Res.string.add_add_star)
                 Text(label)
             }
         }
@@ -423,7 +432,7 @@ fun AddScreen(
         activePreview?.let { result ->
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "Preview Result",
+                text = stringResource(Res.string.add_preview_result),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -463,7 +472,8 @@ fun AddScreen(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    val label = if (isSaved) "★ Saved in My List" else "+ Save to My List"
+                    val label = if (isSaved) stringResource(Res.string.add_saved_in_list)
+                    else stringResource(Res.string.add_save_to_list)
                     Text(label)
                 }
 
@@ -472,7 +482,7 @@ fun AddScreen(
                         onClick = { onPlayUrl(resolvedUrl) },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text("Play Now")
+                        Text(stringResource(Res.string.add_play_now))
                     }
                 }
             }
@@ -529,12 +539,12 @@ fun PlatformPickerModal(
         ) {
             Column {
                 Text(
-                    text = "Select Platform",
+                    text = stringResource(Res.string.add_select_platform),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "$QUICK_PRESET_COUNT quick presets & custom stream URLs",
+                    text = stringResource(Res.string.add_presets_summary, QUICK_PRESET_COUNT),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -566,19 +576,19 @@ fun PlatformPickerModal(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Browse all ${SiteCatalog.sites.size} supported sites",
+                        text = stringResource(Res.string.add_browse_sites, SiteCatalog.sites.size),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Descriptions, types, regions & requirements",
+                        text = stringResource(Res.string.add_discover_meta),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Text(
-                    text = "Discover",
+                    text = stringResource(Res.string.discover_title),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -588,7 +598,7 @@ fun PlatformPickerModal(
             TukiSearchField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = "Filter platforms…",
+                placeholder = stringResource(Res.string.add_filter_platforms),
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
@@ -635,7 +645,7 @@ fun PlatformPickerModal(
                                     color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
-                                    text = preset.placeholder,
+                                    text = stringResource(preset.placeholder),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 2,
@@ -661,9 +671,25 @@ fun PlatformPickerModal(
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun addHelperText(helper: AddHelper): String = when (helper) {
+    is AddHelper.PastePageUrl ->
+        stringResource(Res.string.add_helper_paste_domains, helper.domains)
+    is AddHelper.NeedFullUrl ->
+        stringResource(Res.string.add_helper_need_http, helper.domains)
+    is AddHelper.LinkMatches ->
+        stringResource(Res.string.add_helper_link_matches, helper.matched)
+    is AddHelper.HostNotListed ->
+        stringResource(Res.string.add_helper_host_not_listed, helper.host, helper.siteName)
+    is AddHelper.SupportedDomains ->
+        stringResource(Res.string.add_helper_supported_domains, helper.domains)
+    AddHelper.DirectLink ->
+        stringResource(Res.string.add_helper_direct_link)
 }

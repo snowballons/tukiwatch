@@ -1,5 +1,9 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,9 +70,10 @@ fun StatusPill(
 ) {
     val liveColor = LocalTukiPalette.current.live
     val (label, color) = when (status) {
-        STATUS_ONLINE -> "LIVE" to liveColor
-        STATUS_OFFLINE -> "OFF" to MaterialTheme.colorScheme.onSurfaceVariant
-        STATUS_ERROR -> "ERR" to MaterialTheme.colorScheme.error
+        STATUS_ONLINE -> stringResource(Res.string.status_live) to liveColor
+        STATUS_OFFLINE -> stringResource(Res.string.status_offline_short) to
+            MaterialTheme.colorScheme.onSurfaceVariant
+        STATUS_ERROR -> stringResource(Res.string.status_error_short) to MaterialTheme.colorScheme.error
         else -> status.take(3).uppercase().ifEmpty { "?" } to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Box(
@@ -209,7 +214,7 @@ fun TukiSearchRow(
         ) {
             Icon(
                 imageVector = TukiIcons.Close,
-                contentDescription = "Close search",
+                contentDescription = stringResource(Res.string.common_close_search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
@@ -231,7 +236,7 @@ fun TukiCompactField(
     placeholder: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
-    clearContentDescription: String = "Clear search",
+    clearContentDescription: String? = null,
     focusRequester: FocusRequester? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -291,7 +296,8 @@ fun TukiCompactField(
             ) {
                 Icon(
                     imageVector = TukiIcons.Close,
-                    contentDescription = clearContentDescription,
+                    contentDescription = clearContentDescription
+                        ?: stringResource(Res.string.common_clear_search),
                     tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(16.dp),
                 )
@@ -335,16 +341,18 @@ fun StreamMetadataCard(
                 }
             }
             Text(
-                result.title ?: "Untitled stream",
+                result.title ?: stringResource(Res.string.stream_untitled),
                 style = MaterialTheme.typography.titleMedium,
             )
             result.author
                 ?.takeIf { StreamUtils.isMeaningfulAuthor(it) }
-                ?.let { Text("by $it", style = MaterialTheme.typography.bodyMedium) }
+?.let { Text(stringResource(Res.string.stream_by_author, it), style = MaterialTheme.typography.bodyMedium) }
             val details = listOfNotNull(
                 result.category,
                 result.streamTypes?.takeIf { it.isNotEmpty() }?.joinToString(" + "),
-                result.viewerCount?.let { "$it viewers" },
+                result.viewerCount?.let {
+                    pluralStringResource(Res.plurals.viewers_count, it, it)
+                },
             )
             if (details.isNotEmpty()) {
                 Text(
@@ -356,7 +364,7 @@ fun StreamMetadataCard(
             if (showStreamId) {
                 result.streamId?.let {
                     Text(
-                        "stream id $it",
+                        stringResource(Res.string.stream_id_debug, it),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -421,12 +429,12 @@ fun StreamErrorCard(
                 }
             }
             elapsedMs?.let {
-                Text("Failed after ${it}ms", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(Res.string.stream_failed_after, it), style = MaterialTheme.typography.labelSmall)
             }
             if (onRetry != null) {
                 TextButton(onClick = onRetry) {
                     Text(
-                        text = "Retry",
+                        text = stringResource(Res.string.retry),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error,
@@ -437,7 +445,8 @@ fun StreamErrorCard(
             if (raw.isNotBlank()) {
                 TextButton(onClick = { showDetails = !showDetails }) {
                     Text(
-                        text = if (showDetails) "Hide details" else "Details",
+                        text = if (showDetails) stringResource(Res.string.stream_hide_details)
+                        else stringResource(Res.string.stream_details),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -497,7 +506,9 @@ fun FavoriteRow(
             val meta = listOfNotNull(
                 row.platform,
                 row.category,
-                row.viewerCount?.let { "$it viewers" },
+                row.viewerCount?.let {
+                    pluralStringResource(Res.plurals.viewers_count, it, it)
+                },
             )
             if (meta.isNotEmpty()) {
                 Text(

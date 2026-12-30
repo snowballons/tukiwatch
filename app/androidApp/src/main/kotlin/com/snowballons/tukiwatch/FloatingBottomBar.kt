@@ -1,5 +1,6 @@
 package com.snowballons.tukiwatch
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -184,7 +185,7 @@ private fun RowScope.FloatingTabItem(
                 )
             }
             Text(
-                text = tab.label,
+                text = stringResource(tab.labelRes),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = tint,
@@ -253,7 +254,7 @@ private fun RowScope.FloatingAddItem(
         ) {
             Icon(
                 imageVector = TukiIcons.Add,
-                contentDescription = "Add",
+                contentDescription = stringResource(R.string.tab_add),
                 tint = scheme.onPrimary,
                 modifier = Modifier.size(24.dp),
             )

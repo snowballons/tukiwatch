@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,8 +91,8 @@ internal fun DiscoverSiteRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (site.requiresBrowser) MiniBadge("Browser", scheme.error)
-                if (site.requiresSignIn) MiniBadge("Sign-in", scheme.error)
+                if (site.requiresBrowser) MiniBadge(stringResource(Res.string.discover_badge_browser), scheme.error)
+                if (site.requiresSignIn) MiniBadge(stringResource(Res.string.discover_badge_sign_in), scheme.error)
             }
             Text(
                 text = siteRowMeta(site),
@@ -102,11 +104,14 @@ internal fun DiscoverSiteRow(
         }
         if (site.constantStreams.size == 1) {
             ConstantAddButton(
-                label = "Add",
+                label = stringResource(Res.string.common_add),
                 onClick = { onAddConstant(site.constantStreams.first()) },
             )
         } else if (site.constantStreams.size > 1) {
-            MiniBadge("${site.constantStreams.size} live", scheme.primary)
+            MiniBadge(
+                stringResource(Res.string.discover_live_count, site.constantStreams.size),
+                scheme.primary,
+            )
         }
         Icon(
             imageVector = TukiIcons.ChevronRight,
@@ -117,21 +122,26 @@ internal fun DiscoverSiteRow(
     }
 }
 
-private fun siteRowMeta(site: SupportedSite): String = buildString {
-    append(site.primaryDomain)
-    val extraDomains = site.urls.size - 1
-    if (extraDomains > 0) append(" +$extraDomains")
-    append(" · ")
-    append(
-        site.types.joinToString(" + ") { type ->
-            when (type) {
-                "live" -> "Live"
-                "vod" -> "VOD"
-                else -> type.replaceFirstChar { it.uppercase() }
-            }
-        },
-    )
-    site.region?.let { append(" · ").append(it) }
+@Composable
+private fun siteRowMeta(site: SupportedSite): String {
+    val liveLabel = stringResource(Res.string.common_live)
+    val vodLabel = stringResource(Res.string.discover_vod)
+    return buildString {
+        append(site.primaryDomain)
+        val extraDomains = site.urls.size - 1
+        if (extraDomains > 0) append(" +$extraDomains")
+        append(" · ")
+        append(
+            site.types.joinToString(" + ") { type ->
+                when (type) {
+                    "live" -> liveLabel
+                    "vod" -> vodLabel
+                    else -> type.replaceFirstChar { it.uppercase() }
+                }
+            },
+        )
+        site.region?.let { append(" · ").append(it) }
+    }
 }
 
 @Composable

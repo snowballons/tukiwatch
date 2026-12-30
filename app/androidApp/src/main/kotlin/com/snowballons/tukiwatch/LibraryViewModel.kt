@@ -56,13 +56,13 @@ private class SafBackupIo(
 ) : BackupIo {
     override suspend fun write(text: String) = withContext(Dispatchers.IO) {
         val sink = context.contentResolver.openOutputStream(uri, "wt")
-            ?: throw IOException("Could not open the chosen location for writing.")
+            ?: throw IOException(context.getString(R.string.export_open_failed))
         sink.use { it.write(text.toByteArray()) }
     }
 
     override suspend fun read(): String = withContext(Dispatchers.IO) {
         context.contentResolver.openInputStream(uri)?.use { stream ->
             stream.bufferedReader().readText()
-        } ?: throw IOException("Could not read the chosen file.")
+        } ?: throw IOException(context.getString(R.string.import_read_failed))
     }
 }

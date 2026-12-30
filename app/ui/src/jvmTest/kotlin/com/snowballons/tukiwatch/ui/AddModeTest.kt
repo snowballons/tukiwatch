@@ -51,8 +51,7 @@ class AddModeTest {
         assertFalse(state.showTargetCard)
         assertFalse(state.isUrlOnly)
         assertEquals(AddHelperTone.NEUTRAL, state.helperTone)
-        assertNotNull(state.helper)
-        assertTrue(state.helper.contains("direct stream link"))
+        assertEquals(AddHelper.DirectLink, state.helper)
     }
 
     @Test
@@ -64,7 +63,7 @@ class AddModeTest {
         assertFalse(state.showTargetCard)
         assertEquals(AddHelperTone.NEUTRAL, state.helperTone)
         assertEquals(
-            "Paste the full page URL from one of: ardmediathek.de, mediathek.daserste.de.",
+            AddHelper.PastePageUrl("ardmediathek.de, mediathek.daserste.de"),
             state.helper,
         )
     }
@@ -78,7 +77,10 @@ class AddModeTest {
         )
         assertEquals("", missingScheme.resolvedUrl)
         assertEquals(AddHelperTone.ERROR, missingScheme.helperTone)
-        assertTrue(missingScheme.helper?.startsWith("Enter a full URL starting with https://") == true)
+        assertEquals(
+            AddHelper.NeedFullUrl("ardmediathek.de, mediathek.daserste.de"),
+            missingScheme.helper,
+        )
 
         val ftp = resolveAddUrlState(
             twitchPreset,
@@ -98,10 +100,7 @@ class AddModeTest {
         assertEquals(url, state.resolvedUrl)
         assertFalse(state.showTargetCard)
         assertEquals(AddHelperTone.GOOD, state.helperTone)
-        assertEquals(
-            "Link matches ardmediathek.de. Tap Preview to check it.",
-            state.helper,
-        )
+        assertEquals(AddHelper.LinkMatches("ardmediathek.de"), state.helper)
 
         val secondDomain = resolveAddUrlState(
             twitchPreset,
@@ -109,7 +108,7 @@ class AddModeTest {
             input = "https://mediathek.daserste.de/foo/bar",
         )
         assertEquals(AddHelperTone.GOOD, secondDomain.helperTone)
-        assertTrue(secondDomain.helper?.contains("mediathek.daserste.de") == true)
+        assertEquals(AddHelper.LinkMatches("mediathek.daserste.de"), secondDomain.helper)
     }
 
     @Test
@@ -121,10 +120,7 @@ class AddModeTest {
         assertEquals(AddHelperTone.WARN, state.helperTone)
         assertFalse(state.showTargetCard)
         assertTrue(state.isUrlOnly)
-        assertEquals(
-            "Host youtube.com is not listed for ARD Mediathek. You can still preview it, or choose Custom URL.",
-            state.helper,
-        )
+        assertEquals(AddHelper.HostNotListed("youtube.com", "ARD Mediathek"), state.helper)
     }
 
     @Test
@@ -135,7 +131,7 @@ class AddModeTest {
         assertTrue(state.isUrlOnly)
         assertEquals(stream.url, state.resolvedUrl)
         assertEquals(AddHelperTone.GOOD, state.helperTone)
-        assertTrue(state.helper?.contains("ardmediathek.de") == true)
+        assertTrue((state.helper as? AddHelper.LinkMatches)?.matched?.contains("ardmediathek.de") == true)
     }
 
     @Test

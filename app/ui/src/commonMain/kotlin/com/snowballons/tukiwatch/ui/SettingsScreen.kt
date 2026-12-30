@@ -1,5 +1,7 @@
 package com.snowballons.tukiwatch.ui
 
+import com.snowballons.tukiwatch.ui.res.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,7 @@ fun SettingsScreen(
         TrackingStatsCard(streams = streams)
 
         // ---- Appearance ----
-        SettingsGroup("Appearance") {
+        SettingsGroup(stringResource(Res.string.settings_appearance)) {
             ThemeDropdown(
                 currentThemeId = prefs.themeId,
                 onThemeChange = actions.onThemeChange,
@@ -61,38 +63,35 @@ fun SettingsScreen(
         }
 
         // ---- Playback ----
-        SettingsGroup("Playback") {
+        SettingsGroup(stringResource(Res.string.settings_playback)) {
             SettingsSwitchRow(
-                title = "Background playback",
-                subtitle = "Keep audio playing after you leave the app when picture-in-picture is off",
+                title = stringResource(Res.string.settings_background_playback_title),
+                subtitle = stringResource(Res.string.settings_background_playback_subtitle),
                 checked = prefs.backgroundPlayback,
                 onCheckedChange = actions.onBackgroundPlaybackChange,
                 divider = false,
             )
             SettingsSwitchRow(
-                title = "Auto picture-in-picture",
-                subtitle = "Use a floating system window when you switch apps",
+                title = stringResource(Res.string.settings_auto_pip_title),
+                subtitle = stringResource(Res.string.settings_auto_pip_subtitle),
                 checked = prefs.autoPip,
                 onCheckedChange = actions.onAutoPipChange,
             )
             SettingsSwitchRow(
-                title = "In-app mini player",
-                subtitle = "Show a small card inside TukiWatch when you leave the player",
+                title = stringResource(Res.string.settings_mini_player_title),
+                subtitle = stringResource(Res.string.settings_mini_player_subtitle),
                 checked = prefs.inAppMiniPlayer,
                 onCheckedChange = actions.onInAppMiniPlayerChange,
             )
-            SettingsNoteRow(
-                "Switching apps uses picture-in-picture first. If it is off, background " +
-                    "playback keeps audio going. Leaving the player inside TukiWatch uses the mini player.",
-            )
+            SettingsNoteRow(stringResource(Res.string.settings_playback_note))
             SettingsSegmentedRow(
-                title = "Preferred quality",
-                subtitle = "What the player picks first when a stream loads",
+                title = stringResource(Res.string.settings_preferred_quality_title),
+                subtitle = stringResource(Res.string.settings_preferred_quality_subtitle),
             ) {
                 Segmented(
                     options = listOf(
-                        Prefs.QUALITY_AUTO to "Auto",
-                        "source" to "Source",
+                        Prefs.QUALITY_AUTO to stringResource(Res.string.settings_quality_auto),
+                        "source" to stringResource(Res.string.settings_quality_source),
                         "1080" to "1080p",
                         "720" to "720p",
                         "480" to "480p",
@@ -102,22 +101,22 @@ fun SettingsScreen(
                 )
             }
             SettingsSwitchRow(
-                title = "Keep screen awake while watching",
-                subtitle = "Stop the display from sleeping during playback",
+                title = stringResource(Res.string.settings_keep_awake_title),
+                subtitle = stringResource(Res.string.settings_keep_awake_subtitle),
                 checked = prefs.keepScreenAwake,
                 onCheckedChange = actions.onKeepScreenAwakeChange,
             )
             SettingsSegmentedRow(
-                title = "Join live stream reminder",
-                subtitle = "Nudge me to join the stream in the official app while watching",
+                title = stringResource(Res.string.settings_join_reminder_title),
+                subtitle = stringResource(Res.string.settings_join_reminder_subtitle),
             ) {
                 Segmented(
                     options = listOf(
-                        5 to "5 min",
-                        10 to "10 min",
-                        20 to "20 min",
-                        30 to "30 min",
-                        0 to "Off",
+                        5 to stringResource(Res.string.settings_minutes_short, 5),
+                        10 to stringResource(Res.string.settings_minutes_short, 10),
+                        20 to stringResource(Res.string.settings_minutes_short, 20),
+                        30 to stringResource(Res.string.settings_minutes_short, 30),
+                        0 to stringResource(Res.string.settings_off),
                     ),
                     selected = prefs.joinReminderMinutes,
                     onSelect = actions.onJoinReminderChange,
@@ -126,20 +125,25 @@ fun SettingsScreen(
         }
 
         // ---- Live updates ----
-        SettingsGroup("Live updates") {
+        SettingsGroup(stringResource(Res.string.settings_live_updates)) {
             SettingsSwitchRow(
-                title = "Auto-check favorites",
-                subtitle = "Refresh live status for My List while the app is open",
+                title = stringResource(Res.string.settings_auto_check_title),
+                subtitle = stringResource(Res.string.settings_auto_check_subtitle),
                 checked = prefs.autoCheckFavorites,
                 onCheckedChange = actions.onAutoCheckChange,
                 divider = false,
             )
             SettingsSegmentedRow(
-                title = "Check interval",
-                subtitle = "How often favorites are refreshed",
+                title = stringResource(Res.string.settings_check_interval_title),
+                subtitle = stringResource(Res.string.settings_check_interval_subtitle),
             ) {
                 Segmented(
-                    options = listOf(2 to "2 min", 5 to "5 min", 10 to "10 min", 0 to "Manual"),
+                    options = listOf(
+                        2 to stringResource(Res.string.settings_minutes_short, 2),
+                        5 to stringResource(Res.string.settings_minutes_short, 5),
+                        10 to stringResource(Res.string.settings_minutes_short, 10),
+                        0 to stringResource(Res.string.settings_manual),
+                    ),
                     selected = prefs.checkIntervalMinutes,
                     onSelect = actions.onCheckIntervalChange,
                 )
@@ -147,17 +151,17 @@ fun SettingsScreen(
         }
 
         // ---- Home ----
-        SettingsGroup("Home") {
+        SettingsGroup(stringResource(Res.string.settings_home)) {
             SettingsSegmentedRow(
-                title = "Live stream layout",
-                subtitle = "How channels are listed on the Home tab",
+                title = stringResource(Res.string.settings_home_layout_title),
+                subtitle = stringResource(Res.string.settings_home_layout_subtitle),
                 divider = false,
             ) {
                 Segmented(
                     options = listOf(
-                        Prefs.LAYOUT_CARDS to "Cards",
-                        Prefs.LAYOUT_GRID to "Grid",
-                        Prefs.LAYOUT_COMPACT to "Compact",
+                        Prefs.LAYOUT_CARDS to stringResource(Res.string.settings_layout_cards),
+                        Prefs.LAYOUT_GRID to stringResource(Res.string.settings_layout_grid),
+                        Prefs.LAYOUT_COMPACT to stringResource(Res.string.settings_layout_compact),
                     ),
                     selected = prefs.homeLayout,
                     onSelect = actions.onHomeLayoutChange,
@@ -166,20 +170,20 @@ fun SettingsScreen(
         }
 
         // ---- My List ----
-        SettingsGroup("My List") {
+        SettingsGroup(stringResource(Res.string.my_list_title)) {
             SettingsSwitchRow(
-                title = "Show offline channels",
-                subtitle = "List favorite channels even when they are not live",
+                title = stringResource(Res.string.settings_show_offline_title),
+                subtitle = stringResource(Res.string.settings_show_offline_subtitle),
                 checked = prefs.showOfflineChannels,
                 onCheckedChange = actions.onShowOfflineChange,
                 divider = false,
             )
-            SettingsSegmentedRow(title = "Sort order") {
+            SettingsSegmentedRow(title = stringResource(Res.string.settings_sort_order)) {
                 Segmented(
                     options = listOf(
-                        Prefs.SORT_LIVE to "Live first",
-                        Prefs.SORT_RECENT to "Recent",
-                        Prefs.SORT_NAME to "Name",
+                        Prefs.SORT_LIVE to stringResource(Res.string.settings_sort_live),
+                        Prefs.SORT_RECENT to stringResource(Res.string.settings_sort_recent),
+                        Prefs.SORT_NAME to stringResource(Res.string.settings_sort_name),
                     ),
                     selected = prefs.myListSort,
                     onSelect = actions.onMyListSortChange,
@@ -192,26 +196,26 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Button(onClick = actions.onExportBackup, modifier = Modifier.weight(1f)) {
-                    Text("Export JSON")
+                    Text(stringResource(Res.string.settings_export_json))
                 }
                 OutlinedButton(onClick = actions.onImportBackup, modifier = Modifier.weight(1f)) {
-                    Text("Import JSON")
+                    Text(stringResource(Res.string.settings_import_json))
                 }
             }
         }
 
         // ---- Interaction ----
-        SettingsGroup("Interaction") {
+        SettingsGroup(stringResource(Res.string.settings_interaction)) {
             SettingsSwitchRow(
-                title = "Haptic feedback",
-                subtitle = "A light buzz on taps, refreshes and long-presses",
+                title = stringResource(Res.string.settings_haptics_title),
+                subtitle = stringResource(Res.string.settings_haptics_subtitle),
                 checked = prefs.hapticsEnabled,
                 onCheckedChange = actions.onHapticsChange,
                 divider = false,
             )
             SettingsSwitchRow(
-                title = "Reduce motion",
-                subtitle = "Prefer simple fades over animated transitions",
+                title = stringResource(Res.string.settings_reduce_motion_title),
+                subtitle = stringResource(Res.string.settings_reduce_motion_subtitle),
                 checked = prefs.reduceMotion,
                 onCheckedChange = actions.onReduceMotionChange,
             )
@@ -219,12 +223,12 @@ fun SettingsScreen(
 
         // ---- Twitch ----
         var showTwitchDialog by remember { mutableStateOf(false) }
-        SettingsGroup("Twitch account · optional") {
+        SettingsGroup(stringResource(Res.string.settings_twitch_group)) {
             SettingsActionRow(
-                title = "Add API credentials",
-                subtitle = "Your own Client ID + token sharpens live data for Twitch " +
-                    "channels. Stored on this device only.",
-                value = if (prefs.hasHelixCredentials) "Connected" else "Add",
+                title = stringResource(Res.string.settings_twitch_credentials_title),
+                subtitle = stringResource(Res.string.settings_twitch_credentials_subtitle),
+                value = if (prefs.hasHelixCredentials) stringResource(Res.string.common_connected)
+                else stringResource(Res.string.common_add),
                 divider = false,
                 onClick = { showTwitchDialog = true },
             )
@@ -242,32 +246,45 @@ fun SettingsScreen(
         }
 
         // ---- Data ----
-        SettingsGroup("Data & storage") {
+        SettingsGroup(stringResource(Res.string.settings_data_storage)) {
             SettingsActionRow(
-                title = "Clear stream cache",
-                subtitle = "Drop remembered resolutions and thumbnails",
-                value = "Clear",
+                title = stringResource(Res.string.settings_clear_cache_title),
+                subtitle = stringResource(Res.string.settings_clear_cache_subtitle),
+                value = stringResource(Res.string.common_clear),
                 divider = false,
                 onClick = actions.onClearCache,
             )
             SettingsActionRow(
-                title = "Replay intro",
-                subtitle = "Show the welcome tour again on next launch",
+                title = stringResource(Res.string.settings_replay_intro_title),
+                subtitle = stringResource(Res.string.settings_replay_intro_subtitle),
                 onClick = actions.onReplayIntro,
             )
         }
 
         // ---- Support ----
-        SettingsGroup("Support & about") {
+        SettingsGroup(stringResource(Res.string.settings_support_about)) {
             Box(Modifier.padding(14.dp)) {
                 SupportButton(onClick = actions.onSupport)
             }
         }
         SettingsGroup {
-            SettingsActionRow(title = "Report a problem", divider = false, onClick = actions.onReportProblem)
-            SettingsActionRow(title = "GitHub repository", onClick = actions.onOpenGitHub)
-            SettingsActionRow(title = "Privacy Policy", onClick = actions.onOpenPrivacyPolicy)
-            SettingsActionRow(title = "Terms of Service", onClick = actions.onOpenTermsOfService)
+            SettingsActionRow(
+                title = stringResource(Res.string.settings_report_problem),
+                divider = false,
+                onClick = actions.onReportProblem,
+            )
+            SettingsActionRow(
+                title = stringResource(Res.string.settings_github_repository),
+                onClick = actions.onOpenGitHub,
+            )
+            SettingsActionRow(
+                title = stringResource(Res.string.legal_privacy_title),
+                onClick = actions.onOpenPrivacyPolicy,
+            )
+            SettingsActionRow(
+                title = stringResource(Res.string.legal_terms_title),
+                onClick = actions.onOpenTermsOfService,
+            )
         }
 
         SettingsFooter(appVersionName, appVersionCode)
@@ -286,26 +303,25 @@ private fun TwitchCredentialsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Twitch API credentials") },
+        title = { Text(stringResource(Res.string.settings_twitch_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Optional. Used only to improve live data for Twitch " +
-                        "channels, and kept on this device.",
+                    text = stringResource(Res.string.settings_twitch_dialog_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     value = clientId,
                     onValueChange = { clientId = it },
-                    label = { Text("Client ID") },
+                    label = { Text(stringResource(Res.string.settings_client_id)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = token,
                     onValueChange = { token = it },
-                    label = { Text("Access token") },
+                    label = { Text(stringResource(Res.string.settings_access_token)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -313,11 +329,11 @@ private fun TwitchCredentialsDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(clientId.trim(), token.trim()) }) {
-                Text("Save")
+                Text(stringResource(Res.string.common_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
